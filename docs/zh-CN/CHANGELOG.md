@@ -7,6 +7,44 @@
 
 ---
 
+## [1.1.0] - 2026-07-23
+
+### 新增
+
+- **Node.js 22+ 兼容**：服务端包（SignalingServer、WebRTCManager、RTCClient）
+  现可在 Node.js 22+ 上运行。源码无 `Deno.*` API、无 `IS_NODE` 分支——所有运行时
+  差异经 `@dreamer/runtime-adapter` 抽象。client 子路径（`@dreamer/webrtc/client`）
+  仍仅限浏览器。
+
+### 变更
+
+- 升级 `@dreamer/runtime-adapter` 至 ^1.2.2（IS_NODE 支持，serve() 在 Node 返回
+  Promise）。
+- 升级 `@dreamer/socket-io` 至 ^1.2.0——关键：socket-io 1.2.0 在 `connect()` 中
+  懒加载 mongodb，修复 `src/server/server.ts` 中 `import { Server }` 触发的 Bun
+  `NotImplementedError: node:v8 isBuildingSnapshot`（bson CJS 模块）。
+- 升级 `@dreamer/service` 至 ^1.1.0、`@dreamer/i18n` 至 ^1.1.2、
+  `@dreamer/logger` 至 ^1.1.0、`@dreamer/test` 至 ^1.2.3。
+- `deno.json` `compilerOptions.lib` 加入 `deno.ns` + `esnext`（防止
+  `nodeModulesDir: "auto"` 加载 `@types/node` 覆盖 `ImportMeta`）。
+
+### 基础设施
+
+- 9-job CI 矩阵：3 Deno v2.9 + 3 Bun + 3 Node 22（Linux/macOS/Windows），无
+  Chromium、无 Playwright、无外部服务。
+- `tsconfig.json`（Bundler 模式，供 tsx/Node 使用）。
+- `test-node.mjs`——Node 测试运行器，主进程内执行（不带 `--test` 标志→无 fork/IPC，
+  避免 logger 输出污染 stdout）。
+- `--minimum-dependency-age=0` 用于 JSR 依赖解析。
+- 浏览器测试（`tests/browser-playwright.test.ts`，需 Playwright）排除出 CI；CI 仅跑
+  10 个单元/集成测试文件。
+- `package.json` `engines.node >= 22`、`test:node` 脚本；`.npmrc` @jsr registry。
+- `tests/test-utils.ts`：`getAvailablePortAsync` 改为 `await serve(...)`——在 Node
+  上 `serve()` 返回 `Promise<ServeHandle>`（端口绑定异步完成）；不加 `await` 则
+  `handle.shutdown()` 报 "handle.shutdown is not a function"。
+
+---
+
 ## [1.0.0] - 2026-02-20
 
 ### 新增

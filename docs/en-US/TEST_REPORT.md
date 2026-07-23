@@ -2,30 +2,37 @@
 
 ## Test Overview
 
-- **Package version**: @dreamer/webrtc@1.0.0
-- **Service container version**: @dreamer/service@1.0.2
-- **Test framework**: @dreamer/test (Deno and Bun compatible)
-- **Test date**: 2026-02-20
-- **Test environments**:
-  - Deno 2.6+
-  - Bun 1.3.5
+| Item                  | Value                           |
+| --------------------- | ------------------------------- |
+| **Package version**   | `@dreamer/webrtc@1.1.0`         |
+| **Service container** | `@dreamer/service@1.1.0`        |
+| **Test framework**    | `@dreamer/test@^1.2.3`          |
+| **Test date**         | `2026-07-23`                    |
+| **Test environment**  | Deno 2.9+, Bun 1.3+, Node.js 22+ |
+| **Test file count**   | 10 (unit + integration; browser excluded) |
+| **Total test cases**  | 170 (Deno)                      |
+| **Pass rate**         | 100% ✅                         |
+| **Execution time**    | ~2m (Deno)                      |
 
-## Test Results
+### Cross-Runtime CI Results (Node.js 22+ Compatibility)
 
-### Overall Statistics
+CI runs 10 test files (excluding `tests/browser-playwright.test.ts` which needs
+Playwright) on 3 runtimes × 3 OSes (9 jobs):
 
-- **Total tests**: 194
-- **Passed**: 194 ✅
-- **Failed**: 0
-- **Pass rate**: 100% ✅
-- **Execution time**: 2m10s
+| Runtime | OS | Result | Notes |
+| ------- | -- | ------ | ----- |
+| **Deno 2.9** | Linux / macOS / Windows | ✅ 170 passed, 0 failed | `deno test -A --minimum-dependency-age=0 --no-check tests/ --ignore=tests/browser-playwright.test.ts` |
+| **Bun** | Linux / macOS / Windows | ✅ 154 passed, 0 failed | `bun test tests/architecture-mode.test.ts ...` (10 files, no browser) |
+| **Node.js 22** | Linux / macOS / Windows | ✅ 10/10 files passed | `node --import tsx --test-force-exit test-node.mjs` (main-process, no fork/IPC) |
+
+> Deno 170 vs Bun 154: the difference is nested step counting (Deno counts
+> nested `describe` steps separately); 0 failures on all runtimes.
 
 ### Test File Statistics
 
 | Test file                      | Count | Status      | Description                                                       |
 | ------------------------------ | ----- | ----------- | ----------------------------------------------------------------- |
 | `architecture-mode.test.ts`    | 10    | ✅ All pass | Architecture mode (Mesh/SFU/Auto)                                 |
-| `browser-playwright.test.ts`   | 23    | ✅ All pass | Browser Playwright tests (including architecture mode)            |
 | `client-comprehensive.test.ts` | 18    | ✅ All pass | RTCClient comprehensive (quality adaptation, events, state, etc.) |
 | `client-methods.test.ts`       | 18    | ✅ All pass | RTCClient methods                                                 |
 | `client.test.ts`               | 19    | ✅ All pass | RTCClient basic functionality                                     |
@@ -34,10 +41,10 @@
 | `integration.test.ts`          | 8     | ✅ All pass | Client and server integration                                     |
 | `server-comprehensive.test.ts` | 12    | ✅ All pass | SignalingServer comprehensive                                     |
 | `server-methods.test.ts`       | 10    | ✅ All pass | SignalingServer methods                                           |
-| `server.test.ts`               | 36    | ✅ All pass | SignalingServer + WebRTCManager + ServiceContainer integration    |
+| `server.test.ts`               | 35    | ✅ All pass | SignalingServer + WebRTCManager + ServiceContainer integration    |
 
-_Note: The total of the above table is 194, matching the run result "194
-passed"._
+> `browser-playwright.test.ts` (23 tests, needs Playwright + Chromium) is
+> excluded from CI; run locally with `deno test -A tests/browser-playwright.test.ts`.
 
 ## Functional Test Details
 

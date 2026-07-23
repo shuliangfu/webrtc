@@ -3,14 +3,14 @@
 > 📖 English | [中文文档](./docs/zh-CN/README.md)
 
 > A Socket.IO-based WebRTC real-time audio/video communication library with full
-> signaling server and client implementation, fully compatible with Deno and
-> Bun.
+> signaling server and client implementation, compatible with Deno, Bun, and
+> Node.js 22+.
 
 **Test report (EN)**: [docs/en-US/TEST_REPORT.md](./docs/en-US/TEST_REPORT.md)
 
 [![JSR](https://jsr.io/badges/@dreamer/webrtc)](https://jsr.io/@dreamer/webrtc)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-194%20passed-brightgreen)](./docs/en-US/TEST_REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-170%20passed-brightgreen)](./docs/en-US/TEST_REPORT.md)
 
 ---
 
@@ -23,7 +23,7 @@ Auto (automatic switching). The optimal architecture is chosen automatically
 based on room size (Mesh for small-scale peer-to-peer, SFU for large-scale
 server relay). Provides connection pool management, quality adaptation, network
 quality monitoring, auto-reconnect, and other advanced features. Fully
-compatible with Deno, Bun runtimes, and modern browsers.
+compatible with Deno, Bun, and Node.js 22+ runtimes, and modern browsers.
 
 ---
 
@@ -33,7 +33,8 @@ compatible with Deno, Bun runtimes, and modern browsers.
 | ----------- | ------------------- | ----------------------------------------------------------------- |
 | **Deno**    | 2.6+                | ✅ Fully supported                                                |
 | **Bun**     | 1.3.5               | ✅ Fully supported                                                |
-| **Server**  | -                   | ✅ Supported (Deno/Bun runtimes, signaling server)                |
+| **Node.js** | 22+                 | ✅ Fully supported (server; client subpath is browser-only)       |
+| **Server**  | -                   | ✅ Supported (Deno/Bun/Node.js runtimes, signaling server)        |
 | **Browser** | Modern browsers     | ✅ Supported (Chrome, Firefox, Safari, Edge, etc., WebRTC client) |
 
 ---
@@ -50,6 +51,12 @@ deno add jsr:@dreamer/webrtc
 
 ```bash
 bunx jsr add @dreamer/webrtc
+```
+
+### Node.js 22+
+
+```bash
+npx jsr add @dreamer/webrtc
 ```
 
 ### Client (browser)
@@ -87,7 +94,7 @@ import { RTCClient } from "jsr:@dreamer/webrtc/client";
     - Auto: Switch between Mesh and SFU by room size
   - Events: Connection state, media streams, and other events
 - **Extras**:
-  - Cross-runtime: Deno and Bun
+  - Cross-runtime: Deno, Bun, and Node.js 22+
   - TypeScript types
   - Configurable options for different use cases
 
@@ -131,7 +138,7 @@ import { RTCClient } from "jsr:@dreamer/webrtc/client";
    - Large-scale online events (SFU)
 
 4. **Projects that need cross-runtime compatibility**
-   - Switching between Deno and Bun
+   - Switching between Deno, Bun, and Node.js
    - Shared codebase for server and client
    - Flexible deployment
 

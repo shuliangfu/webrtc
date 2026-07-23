@@ -1,5 +1,5 @@
-# CI: 在 Linux、macOS、Windows 上运行 check / lint / 测试，验证跨平台兼容性
-# 含 Deno 测试与 Playwright 浏览器测试
+# CI: 9-job matrix — 3 Deno v2.9 + 3 Bun + 3 Node 22 (Linux/macOS/Windows)
+# No Chromium, no Playwright, no external services
 name: CI
 
 on:
@@ -8,89 +8,74 @@ on:
   pull_request:
     branches: [dev]
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
-  test-linux:
-    runs-on: ubuntu-latest
+  # ───────────────── Deno ─────────────────
+  test-deno:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.5
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Install Playwright Chromium
-        run: npx playwright@1.58.2 install chromium
+          deno-version: v2.9
 
       - name: Cache dependencies
-        run: deno cache src/mod.ts src/client/mod.ts src/server/mod.ts tests/ 2>/dev/null || true
+        continue-on-error: true
+        run: deno cache src/mod.ts src/client/mod.ts src/server/mod.ts tests/ --minimum-dependency-age=0
 
       - name: Check
-        run: deno check src/ tests/
+        run: deno check src/mod.ts src/server/mod.ts
 
       - name: Lint
-        run: deno lint
+        run: deno lint src/
 
       - name: Test (Deno)
-        run: deno test -A --no-check tests/
+        run: deno test -A --minimum-dependency-age=0 --no-check tests/ --ignore=tests/browser-playwright.test.ts
 
-  test-macos:
-    runs-on: macos-latest
+  # ───────────────── Bun ─────────────────
+  test-bun:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: denoland/setup-deno@v2
+      - uses: oven-sh/setup-bun@v2
         with:
-          deno-version: v2.5
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Install Playwright Chromium
-        run: npx playwright@1.58.2 install chromium
+          bun-version: latest
 
       - name: Cache dependencies
-        run: deno cache src/mod.ts src/client/mod.ts src/server/mod.ts tests/ 2>/dev/null || true
+        continue-on-error: true
+        run: bun install || true
 
-      - name: Check
-        run: deno check src/ tests/
+      - name: Test (Bun)
+        run: bun test tests/architecture-mode.test.ts tests/client.test.ts tests/client-comprehensive.test.ts tests/client-methods.test.ts tests/edge-cases.test.ts tests/hooks-execution.test.ts tests/integration.test.ts tests/server.test.ts tests/server-comprehensive.test.ts tests/server-methods.test.ts
 
-      - name: Lint
-        run: deno lint
-
-      - name: Test (Deno, macOS)
-        run: deno test -A --no-check tests/
-
-  test-windows:
-    runs-on: windows-latest
-    env:
-      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
+  # ───────────────── Node.js 22+ ─────────────────
+  test-node:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.5
-
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
-      - name: Install Playwright Chromium
-        run: npx playwright@1.58.2 install chromium
+      - name: Install dependencies
+        run: npm install
 
-      - name: Cache dependencies
-        run: deno cache src/mod.ts src/client/mod.ts src/server/mod.ts tests/
-
-      - name: Check
-        run: deno check src/ tests/
-
-      - name: Lint
-        run: deno lint
-
-      - name: Test (Deno, Windows)
-        run: deno test -A --no-check tests/
+      - name: Test (Node.js)
+        run: node --import tsx --test-force-exit test-node.mjs

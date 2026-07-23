@@ -1,14 +1,14 @@
 # @dreamer/webrtc
 
 > 一个基于 Socket.IO 的 WebRTC
-> 实时音视频通信库，提供完整的信令服务器和客户端实现，全面兼容 Deno 和 Bun
+> 实时音视频通信库，提供完整的信令服务器和客户端实现，兼容 Deno、Bun 和 Node.js 22+
 
 **English**: [README](../../README.md) · **Test report (EN)**:
 [en-US/TEST_REPORT.md](../en-US/TEST_REPORT.md)
 
 [![JSR](https://jsr.io/badges/@dreamer/webrtc)](https://jsr.io/@dreamer/webrtc)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](../../LICENSE)
-[![Tests](https://img.shields.io/badge/tests-194%20passed-brightgreen)](./TEST_REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-170%20passed-brightgreen)](./TEST_REPORT.md)
 
 ---
 
@@ -18,8 +18,8 @@ WebRTC 实时音视频通信库，提供完整的信令服务器（基于
 Socket.IO）和客户端实现，支持一对一和多人房间通话。支持 Mesh、SFU
 和自动切换（Auto）三种架构模式，可根据房间人数自动选择最优架构（小规模使用 Mesh
 点对点连接，大规模使用 SFU
-服务器转发）。提供连接池管理、质量自适应、网络质量监控、自动重连等高级功能，全面兼容
-Deno、Bun 运行时和现代浏览器环境。
+服务器转发）。提供连接池管理、质量自适应、网络质量监控、自动重连等高级功能，兼容
+Deno、Bun、Node.js 22+ 运行时和现代浏览器环境。
 
 ---
 
@@ -29,7 +29,8 @@ Deno、Bun 运行时和现代浏览器环境。
 | ---------- | ---------- | --------------------------------------------------------------- |
 | **Deno**   | 2.6+       | ✅ 完全支持                                                     |
 | **Bun**    | 1.3.5      | ✅ 完全支持                                                     |
-| **服务端** | -          | ✅ 支持（兼容 Deno 和 Bun 运行时，提供信令服务器）              |
+| **Node.js** | 22+       | ✅ 完全支持（服务端；client 子路径仅浏览器）                    |
+| **服务端** | -          | ✅ 支持（兼容 Deno、Bun、Node.js 运行时，提供信令服务器）       |
 | **浏览器** | 现代浏览器 | ✅ 支持（Chrome、Firefox、Safari、Edge 等，提供 WebRTC 客户端） |
 
 ---
@@ -46,6 +47,12 @@ deno add jsr:@dreamer/webrtc
 
 ```bash
 bunx jsr add @dreamer/webrtc
+```
+
+### Node.js 22+
+
+```bash
+npx jsr add @dreamer/webrtc
 ```
 
 ### 客户端（浏览器环境）
@@ -82,7 +89,7 @@ import { RTCClient } from "jsr:@dreamer/webrtc/client";
     - Auto 模式：根据房间人数自动在 Mesh 和 SFU 之间切换
   - 事件系统：完整的事件监听机制，支持连接状态、媒体流等事件
 - **扩展支持**：
-  - 跨运行时兼容：全面兼容 Deno 和 Bun 运行时
+  - 跨运行时兼容：兼容 Deno、Bun、Node.js 22+ 运行时
   - 类型安全：完整的 TypeScript 类型定义
   - 灵活配置：支持丰富的配置选项，满足不同场景需求
 
@@ -126,7 +133,7 @@ import { RTCClient } from "jsr:@dreamer/webrtc/client";
    - 大规模在线活动（使用 SFU 架构）
 
 4. **需要跨运行时兼容的项目**
-   - 需要在 Deno 和 Bun 之间切换的项目
+   - 需要在 Deno、Bun、Node.js 之间切换的项目
    - 需要服务端和客户端统一代码库的项目
    - 需要灵活的部署选项的项目
 

@@ -37,7 +37,9 @@ export async function getAvailablePortAsync(): Promise<number> {
   const portPromise = new Promise<number>((r) => {
     resolvePort = r;
   });
-  const handle = serve(
+  // 【Why】runtime-adapter 的 serve() 在 Deno/Bun 同步返回 ServeHandle，
+  // 在 Node 返回 Promise<ServeHandle>（端口绑定异步完成），须 await 才能拿到 handle
+  const handle = await serve(
     {
       port: 0,
       host: "127.0.0.1",

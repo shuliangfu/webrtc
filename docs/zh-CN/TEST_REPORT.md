@@ -2,30 +2,37 @@
 
 ## 测试概览
 
-- **测试包版本**: @dreamer/webrtc@1.0.0
-- **服务容器版本**: @dreamer/service@1.0.2
-- **测试框架**: @dreamer/test (兼容 Deno 和 Bun)
-- **测试时间**: 2026-02-20
-- **测试环境**:
-  - Deno 2.6+
-  - Bun 1.3.5
+| 项目         | 值                                |
+| ------------ | --------------------------------- |
+| **包版本**   | `@dreamer/webrtc@1.1.0`           |
+| **服务容器** | `@dreamer/service@1.1.0`          |
+| **测试框架** | `@dreamer/test@^1.2.3`            |
+| **测试时间** | `2026-07-23`                      |
+| **测试环境** | Deno 2.9+、Bun 1.3+、Node.js 22+ |
+| **测试文件数** | 10（单元+集成；排除浏览器测试） |
+| **总测试数** | 170（Deno）                       |
+| **通过率**   | 100% ✅                           |
+| **执行时间** | ~2m（Deno）                       |
 
-## 测试结果
+### 跨运行时 CI 结果（Node.js 22+ 兼容）
 
-### 总体统计
+CI 在 3 运行时 × 3 操作系统（9 jobs）上运行 10 个测试文件（排除需 Playwright 的
+`tests/browser-playwright.test.ts`）：
 
-- **总测试数**: 194
-- **通过**: 194 ✅
-- **失败**: 0
-- **通过率**: 100% ✅
-- **测试执行时间**: 2m10s
+| 运行时 | 操作系统 | 结果 | 说明 |
+| ------ | -------- | ---- | ---- |
+| **Deno 2.9** | Linux / macOS / Windows | ✅ 170 通过，0 失败 | `deno test -A --minimum-dependency-age=0 --no-check tests/ --ignore=tests/browser-playwright.test.ts` |
+| **Bun** | Linux / macOS / Windows | ✅ 154 通过，0 失败 | `bun test tests/architecture-mode.test.ts ...`（10 文件，无浏览器） |
+| **Node.js 22** | Linux / macOS / Windows | ✅ 10/10 文件通过 | `node --import tsx --test-force-exit test-node.mjs`（主进程，无 fork/IPC） |
+
+> Deno 170 vs Bun 154：差异为嵌套步骤计数（Deno 单独计数嵌套 `describe` 步骤）；
+> 三端 0 失败。
 
 ### 测试文件统计
 
 | 测试文件                       | 测试数 | 状态        | 说明                                                        |
 | ------------------------------ | ------ | ----------- | ----------------------------------------------------------- |
 | `architecture-mode.test.ts`    | 10     | ✅ 全部通过 | 架构模式测试（Mesh/SFU/Auto）                               |
-| `browser-playwright.test.ts`   | 23     | ✅ 全部通过 | 浏览器端 Playwright 测试（含架构模式测试）                  |
 | `client-comprehensive.test.ts` | 18     | ✅ 全部通过 | RTCClient 全面测试（质量自适应、事件系统、状态管理等）      |
 | `client-methods.test.ts`       | 18     | ✅ 全部通过 | RTCClient 方法测试                                          |
 | `client.test.ts`               | 19     | ✅ 全部通过 | RTCClient 基础功能测试                                      |
@@ -34,9 +41,10 @@
 | `integration.test.ts`          | 8      | ✅ 全部通过 | 客户端和服务端集成测试                                      |
 | `server-comprehensive.test.ts` | 12     | ✅ 全部通过 | SignalingServer 全面测试                                    |
 | `server-methods.test.ts`       | 10     | ✅ 全部通过 | SignalingServer 方法测试                                    |
-| `server.test.ts`               | 36     | ✅ 全部通过 | SignalingServer + WebRTCManager + ServiceContainer 集成测试 |
+| `server.test.ts`               | 35     | ✅ 全部通过 | SignalingServer + WebRTCManager + ServiceContainer 集成测试 |
 
-_注：上表测试数合计 194，与本次运行「194 passed」一致。_
+> `browser-playwright.test.ts`（23 测试，需 Playwright + Chromium）排除出 CI；
+> 本地运行 `deno test -A tests/browser-playwright.test.ts`。
 
 ## 功能测试详情
 
