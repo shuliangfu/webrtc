@@ -2,7 +2,7 @@
  * @module @dreamer/webrtc/server
  *
  * @fileoverview WebRTC 信令服务器模块
- * 提供基于 WebSocket 的信令服务器，用于 WebRTC 连接建立和协商
+ * 提供信令服务器（默认 Socket.IO，可选原生 WebSocket），用于 WebRTC 连接建立和协商
  */
 
 export * from "./server.ts";

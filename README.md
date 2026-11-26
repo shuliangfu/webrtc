@@ -2,22 +2,25 @@
 
 > 📖 English | [中文文档](./docs/zh-CN/README.md)
 
-> A Socket.IO-based WebRTC real-time audio/video communication library with full
-> signaling server and client implementation, compatible with Deno, Bun, and
-> Node.js 22+.
+> A WebRTC real-time audio/video communication library with a full signaling
+> server and client. Signaling uses Socket.IO by default, or native WebSocket
+> (`@dreamer/websocket`) so it can attach to an existing dweb `/ws`. Compatible
+> with Deno, Bun, and Node.js 22+.
 
 **Test report (EN)**: [docs/en-US/TEST_REPORT.md](./docs/en-US/TEST_REPORT.md)
 
 [![JSR](https://jsr.io/badges/@dreamer/webrtc)](https://jsr.io/@dreamer/webrtc)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-170%20passed-brightgreen)](./docs/en-US/TEST_REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-179%20passed-brightgreen)](./docs/en-US/TEST_REPORT.md)
 
 ---
 
 ## Features
 
-WebRTC real-time audio/video communication library with full signaling server
-(based on Socket.IO) and client implementation. Supports one-to-one and
+WebRTC real-time audio/video communication library with a full signaling server
+and client. The default signaling transport is Socket.IO; set
+`transport: "websocket"` to use `@dreamer/websocket` and attach to dweb's
+existing `/ws` without binding another port. Supports one-to-one and
 multi-participant room calls. Supports three architecture modes: Mesh, SFU, and
 Auto (automatic switching). The optimal architecture is chosen automatically
 based on room size (Mesh for small-scale peer-to-peer, SFU for large-scale
@@ -67,13 +70,18 @@ Use the client package in the browser:
 import { RTCClient } from "jsr:@dreamer/webrtc/client";
 ```
 
+Public exports are unchanged: `jsr:@dreamer/webrtc`,
+`jsr:@dreamer/webrtc/client`, and `jsr:@dreamer/webrtc/server`.
+
 ---
 
 ## Features (detailed)
 
 - **Core**:
-  - Signaling server: Socket.IO-based signaling server for WebRTC connection
-    setup and negotiation
+  - Signaling server: Socket.IO (default, path `/socket.io/`) or native
+    WebSocket (path `/ws`). Can attach to dweb's existing `/ws` via
+    `websocketServer` / `getWebSocketServer`; do not call `listen()` in attach
+    mode. Mesh signaling events are unchanged
   - WebRTC client: Browser-side WebRTC client for audio/video calls
   - Room management: Multi-participant rooms with automatic connection setup
   - STUN/TURN: STUN and TURN server configuration
@@ -161,7 +169,7 @@ import { SignalingServer } from "jsr:@dreamer/webrtc/server";
 const server = new SignalingServer({
   port: 3000,
   host: "0.0.0.0",
-  path: "/webrtc-signaling",
+  // transport defaults to "socket.io"; path defaults to "/socket.io/"
   stunServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
@@ -235,6 +243,32 @@ const client = new RTCClient({
 
 `transport` defaults to `"socket.io"` so existing callers stay compatible.
 
+### Standalone WebSocket server (own port)
+
+When you are not attaching to dweb, `transport: "websocket"` still calls
+`listen()` and serves path `/ws` by default:
+
+```typescript
+import { SignalingServer } from "jsr:@dreamer/webrtc/server";
+import { RTCClient } from "jsr:@dreamer/webrtc/client";
+
+const server = new SignalingServer({
+  transport: "websocket",
+  port: 3000,
+  path: "/ws", // default when transport is "websocket"
+});
+await server.listen();
+
+const client = new RTCClient({
+  signalingUrl: "http://localhost:3000", // converted to ws://localhost:3000/ws
+  transport: "websocket",
+  path: "/ws",
+});
+```
+
+If `signalingUrl` already includes a path, that path wins. `http://` becomes
+`ws://`, and `https://` becomes `wss://`.
+
 ### Client: establish WebRTC connection
 
 ```typescript
@@ -243,6 +277,7 @@ import { RTCClient } from "jsr:@dreamer/webrtc/client";
 // Create WebRTC client
 const client = new RTCClient({
   signalingUrl: "http://localhost:3000",
+  // transport defaults to "socket.io"
   autoConnect: true,
 });
 
@@ -304,37 +339,20 @@ await client.joinRoom("room-123", "user-456");
 
 ## Test report
 
-The library is fully tested; all **163** test cases pass with 100% coverage. See
-[docs/en-US/TEST_REPORT.md](./docs/en-US/TEST_REPORT.md) for the full report.
+See [docs/en-US/TEST_REPORT.md](./docs/en-US/TEST_REPORT.md) for the full
+report. Latest local run (2026-11-26, Asia/Shanghai) after adding WebSocket
+transport:
 
-**Summary** (2026-01-27):
+- **Deno**: 179 passed, 0 failed (`deno task test`)
+- **Bun**: 162 passed, 0 failed (CI file list, including
+  `tests/websocket-transport.test.ts`)
+- **Node.js 22**: 11/11 test files passed (`deno task test:node`)
 
-- **Total tests**: 163
-- **Passed**: 163 ✅
-- **Failed**: 0
-- **Pass rate**: 100% ✅
-- **Duration**: 2m37s
-- **Coverage**: Public APIs, edge cases, error handling, architecture modes,
-  hook lifecycle
-- **Environments**: Deno 2.6+, Bun 1.3.5
-
-**Test types**:
-
-- ✅ Client/server unit and full tests (client, client-methods,
-  client-comprehensive, server, server-methods, server-comprehensive)
-- ✅ Integration tests (7)
-- ✅ Edge cases and error handling (11)
-- ✅ Hook execution (27: beforeAll/afterAll/beforeEach/afterEach)
-- ✅ Browser tests (including architecture mode)
-- ✅ Architecture mode tests (10: Mesh/SFU/Auto)
-
-**Highlights**:
-
-- ✅ Full coverage of features, edge cases, and error handling
-- ✅ Integration tests cover end-to-end flows
-- ✅ Browser tests verify behavior in real browsers
-- ✅ Architecture mode tests verify Mesh, SFU, and Auto
-- ✅ Hook tests verify test framework lifecycle
+CI now runs **11** unit/integration files (still ignores
+`tests/browser-playwright.test.ts`). New coverage includes default `socket.io`
+compatibility, standalone `/ws` listen, attach-to-existing-server (no extra
+port; `close()` leaves the shared server up), and `RTCClient`
+`transport: "websocket"`.
 
 Full report: [docs/en-US/TEST_REPORT.md](./docs/en-US/TEST_REPORT.md)
 
@@ -356,26 +374,46 @@ new SignalingServer(options?: SignalingServerOptions)
 
 - `port?: number`: Port (default: 3000). Not needed in dweb attach mode.
 - `host?: string`: Host (default: "0.0.0.0")
-- `path?: string`: Transport path (socket.io default `/socket.io/`, websocket default `/ws`)
-- `transport?: "socket.io" | "websocket"`: Default `"socket.io"` for compatibility
-- `websocketServer?: WebSocketServerLike`: Existing `@dreamer/websocket` Server (for example `getWebSocketServer(container)`). Attach-only: no extra listen, close does not shut it down
-- `container?`: If `transport` is `"websocket"` and `websocketServer` is omitted, reuse container key `"websocketServer"` (dweb)
+- `path?: string`: Transport path (socket.io default `/socket.io/`, websocket
+  default `/ws`)
+- `transport?: "socket.io" | "websocket"`: Default `"socket.io"` for
+  compatibility
+- `websocketServer?: WebSocketServerLike`: Existing `@dreamer/websocket` Server
+  (for example `getWebSocketServer(container)`). Attach-only: no extra listen,
+  close does not shut it down
+- `container?`: If `transport` is `"websocket"` and `websocketServer` is
+  omitted, reuse container key `"websocketServer"` (dweb)
 - `cors?: CorsOptions`: CORS
 - `stunServers?: ICEServer[]`: STUN servers
 - `turnServers?: ICEServer[]`: TURN servers
 
 **Methods**:
 
-- `listen(): Promise<void>`: Start server. No-op (no new port) when attached to an existing WebSocket server
-- `close(): Promise<void>`: Close server. Does not close a shared `websocketServer`
+- `listen(): Promise<void>`: Start server. No-op (no new port) when attached to
+  an existing WebSocket server
+- `close(): Promise<void>`: Close server. Does not close a shared
+  `websocketServer`
 - `getTransport(): "socket.io" | "websocket"`: Current transport
 - `isAttached(): boolean`: Whether hanging on an existing WebSocket server
 - `getPath(): string`: Transport path
-- `handleUpgrade(request: Request): Response`: Websocket only; dweb already registers this when using `getWebSocketServer`
+- `getPort(): number | undefined`: Bound port (standalone or underlying server)
+- `getWebSocketServer(): WebSocketServerLike | undefined`: Underlying
+  `@dreamer/websocket` Server
+- `handleUpgrade(request: Request): Response`: Websocket only; dweb already
+  registers this when using `getWebSocketServer`
 - `getRoom(roomId: string): RoomInfo | undefined`: Get room info
 - `getUser(userId: string): UserInfo | undefined`: Get user info
 - `getAllRooms(): RoomInfo[]`: Get all rooms
 - `getRoomUsers(roomId: string): string[]`: Get users in a room
+
+### Helpers
+
+- `DWEB_WEBSOCKET_SERVER_KEY` (`"websocketServer"`): dweb container key,
+  exported from `@dreamer/webrtc/server`
+- `resolveWebSocketSignalingUrl(signalingUrl, path?)`: Exported from
+  `@dreamer/webrtc/client`. Turns `http(s)://host:port` into
+  `ws(s)://host:port/ws` (or `path`). A path already present in `signalingUrl`
+  is kept.
 
 ### RTCClient
 
@@ -390,8 +428,10 @@ new RTCClient(options: RTCClientOptions)
 **Options**:
 
 - `signalingUrl: string`: Signaling server URL (required)
-- `transport?: "socket.io" | "websocket"`: Default `"socket.io"`. Use `"websocket"` with dweb `/ws`
-- `path?: string`: WebSocket path (default `/ws` when transport is `"websocket"`). Ignored if `signalingUrl` already includes a path
+- `transport?: "socket.io" | "websocket"`: Default `"socket.io"`. Use
+  `"websocket"` with dweb `/ws`
+- `path?: string`: WebSocket path (default `/ws` when transport is
+  `"websocket"`). Ignored if `signalingUrl` already includes a path
 - `roomId?: string`: Room ID (optional)
 - `userId?: string`: User ID (optional)
 - `rtcConfiguration?: RTCConfiguration`: WebRTC config
@@ -674,6 +714,12 @@ await server.listen();
 
 ## Notes
 
+- **Signaling transport**: Defaults to `"socket.io"`. For dweb `/ws`, set
+  `transport: "websocket"` on both server and client. In attach mode, do not
+  call `listen()` (it is a no-op and will not bind another port). `close()` does
+  not shut down a shared `websocketServer`. Mesh events (`join-room`,
+  `leave-room`, `signaling`, `user-joined`, `room-joined`, `ice-servers`) are
+  unchanged.
 - **Browser**: Client code must run in a browser. In Node/Bun without
   `RTCPeerConnection`, `connect()` sets state to `failed` immediately and does
   not open signaling; `joinRoom` and similar will fail without WebRTC support.
@@ -685,9 +731,12 @@ await server.listen();
 
 ## Changelog
 
+- **[Unreleased]** — Optional WebSocket signaling transport (default remains
+  Socket.IO); attach to dweb `/ws` without an extra `listen()`. Package version
+  is still 1.1.0. See [CHANGELOG.md](./docs/en-US/CHANGELOG.md).
+- **[1.1.0]** (2026-07-23) — Node.js 22+ compatibility.
 - **[1.0.0]** (2026-02-20) — Initial stable release. Signaling server, WebRTC
-  client, room management, connection pool, quality adaptation. See
-  [CHANGELOG.md](./docs/en-US/CHANGELOG.md).
+  client, room management, connection pool, quality adaptation.
 
 ---
 

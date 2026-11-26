@@ -2,46 +2,61 @@
 
 ## 测试概览
 
-| 项目         | 值                                |
-| ------------ | --------------------------------- |
-| **包版本**   | `@dreamer/webrtc@1.1.0`           |
-| **服务容器** | `@dreamer/service@1.1.0`          |
-| **测试框架** | `@dreamer/test@^1.2.3`            |
-| **测试时间** | `2026-07-23`                      |
-| **测试环境** | Deno 2.9+、Bun 1.3+、Node.js 22+ |
-| **测试文件数** | 10（单元+集成；排除浏览器测试） |
-| **总测试数** | 170（Deno）                       |
-| **通过率**   | 100% ✅                           |
-| **执行时间** | ~2m（Deno）                       |
+| 项目           | 值                               |
+| -------------- | -------------------------------- |
+| **包版本**     | `@dreamer/webrtc@1.1.0`          |
+| **服务容器**   | `@dreamer/service@1.1.0`         |
+| **测试框架**   | `@dreamer/test@^1.2.3`           |
+| **测试时间**   | `2026-07-23`                     |
+| **测试环境**   | Deno 2.9+、Bun 1.3+、Node.js 22+ |
+| **测试文件数** | 10（单元+集成；排除浏览器测试）  |
+| **总测试数**   | 170（Deno）                      |
+| **通过率**     | 100% ✅                          |
+| **执行时间**   | ~2m（Deno）                      |
+
+### 更新（2026-11-26，Asia/Shanghai）— WebSocket 传输
+
+包版本仍为 **1.1.0**（1.2.0 预留，本次不发布）。新增
+`tests/websocket-transport.test.ts`，CI 已纳入该文件（11 个单元/集成文件；仍排除
+浏览器 Playwright 测试）。
+
+| 运行时         | 结果                | 说明                                                                                          |
+| -------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| **Deno**       | ✅ 179 通过，0 失败 | `deno task test`（约 2m0s）。新文件在 Deno 下会多计 1 个 cleanup 步骤（8 个用例 + cleanup）。 |
+| **Bun**        | ✅ 162 通过，0 失败 | CI 文件列表，含 `tests/websocket-transport.test.ts`（该文件 8 个测试）。                      |
+| **Node.js 22** | ✅ 11/11 文件通过   | `deno task test:node`                                                                         |
+
+下方 2026-07-23 基线为 170 / 154 / 10 个文件，尚未包含本次传输工作。
 
 ### 跨运行时 CI 结果（Node.js 22+ 兼容）
 
 CI 在 3 运行时 × 3 操作系统（9 jobs）上运行 10 个测试文件（排除需 Playwright 的
 `tests/browser-playwright.test.ts`）：
 
-| 运行时 | 操作系统 | 结果 | 说明 |
-| ------ | -------- | ---- | ---- |
-| **Deno 2.9** | Linux / macOS / Windows | ✅ 170 通过，0 失败 | `deno test -A --minimum-dependency-age=0 --no-check tests/ --ignore=tests/browser-playwright.test.ts` |
-| **Bun** | Linux / macOS / Windows | ✅ 154 通过，0 失败 | `bun test tests/architecture-mode.test.ts ...`（10 文件，无浏览器） |
-| **Node.js 22** | Linux / macOS / Windows | ✅ 10/10 文件通过 | `node --import tsx --test-force-exit test-node.mjs`（主进程，无 fork/IPC） |
+| 运行时         | 操作系统                | 结果                | 说明                                                                                                  |
+| -------------- | ----------------------- | ------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Deno 2.9**   | Linux / macOS / Windows | ✅ 170 通过，0 失败 | `deno test -A --minimum-dependency-age=0 --no-check tests/ --ignore=tests/browser-playwright.test.ts` |
+| **Bun**        | Linux / macOS / Windows | ✅ 154 通过，0 失败 | `bun test tests/architecture-mode.test.ts ...`（10 文件，无浏览器）                                   |
+| **Node.js 22** | Linux / macOS / Windows | ✅ 10/10 文件通过   | `node --import tsx --test-force-exit test-node.mjs`（主进程，无 fork/IPC）                            |
 
 > Deno 170 vs Bun 154：差异为嵌套步骤计数（Deno 单独计数嵌套 `describe` 步骤）；
 > 三端 0 失败。
 
 ### 测试文件统计
 
-| 测试文件                       | 测试数 | 状态        | 说明                                                        |
-| ------------------------------ | ------ | ----------- | ----------------------------------------------------------- |
-| `architecture-mode.test.ts`    | 10     | ✅ 全部通过 | 架构模式测试（Mesh/SFU/Auto）                               |
-| `client-comprehensive.test.ts` | 18     | ✅ 全部通过 | RTCClient 全面测试（质量自适应、事件系统、状态管理等）      |
-| `client-methods.test.ts`       | 18     | ✅ 全部通过 | RTCClient 方法测试                                          |
-| `client.test.ts`               | 19     | ✅ 全部通过 | RTCClient 基础功能测试                                      |
-| `edge-cases.test.ts`           | 12     | ✅ 全部通过 | 边界情况和错误处理测试                                      |
-| `hooks-execution.test.ts`      | 28     | ✅ 全部通过 | 钩子函数执行测试（beforeAll/afterAll/beforeEach/afterEach） |
-| `integration.test.ts`          | 8      | ✅ 全部通过 | 客户端和服务端集成测试                                      |
-| `server-comprehensive.test.ts` | 12     | ✅ 全部通过 | SignalingServer 全面测试                                    |
-| `server-methods.test.ts`       | 10     | ✅ 全部通过 | SignalingServer 方法测试                                    |
-| `server.test.ts`               | 35     | ✅ 全部通过 | SignalingServer + WebRTCManager + ServiceContainer 集成测试 |
+| 测试文件                       | 测试数 | 状态        | 说明                                                                                                       |
+| ------------------------------ | ------ | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `architecture-mode.test.ts`    | 10     | ✅ 全部通过 | 架构模式测试（Mesh/SFU/Auto）                                                                              |
+| `client-comprehensive.test.ts` | 18     | ✅ 全部通过 | RTCClient 全面测试（质量自适应、事件系统、状态管理等）                                                     |
+| `client-methods.test.ts`       | 18     | ✅ 全部通过 | RTCClient 方法测试                                                                                         |
+| `client.test.ts`               | 19     | ✅ 全部通过 | RTCClient 基础功能测试                                                                                     |
+| `edge-cases.test.ts`           | 12     | ✅ 全部通过 | 边界情况和错误处理测试                                                                                     |
+| `hooks-execution.test.ts`      | 28     | ✅ 全部通过 | 钩子函数执行测试（beforeAll/afterAll/beforeEach/afterEach）                                                |
+| `integration.test.ts`          | 8      | ✅ 全部通过 | 客户端和服务端集成测试                                                                                     |
+| `server-comprehensive.test.ts` | 12     | ✅ 全部通过 | SignalingServer 全面测试                                                                                   |
+| `server-methods.test.ts`       | 10     | ✅ 全部通过 | SignalingServer 方法测试                                                                                   |
+| `server.test.ts`               | 35     | ✅ 全部通过 | SignalingServer + WebRTCManager + ServiceContainer 集成测试                                                |
+| `websocket-transport.test.ts`  | 8      | ✅ 全部通过 | 默认 Socket.IO；独立 `/ws`；挂载且不另占端口；`close()` 不关闭共享服务；RTCClient `transport: "websocket"` |
 
 > `browser-playwright.test.ts`（23 测试，需 Playwright + Chromium）排除出 CI；
 > 本地运行 `deno test -A tests/browser-playwright.test.ts`。
@@ -76,7 +91,7 @@ CI 在 3 运行时 × 3 操作系统（9 jobs）上运行 10 个测试文件（�
 **实现特点**:
 
 - ✅ 完整的 WebRTC 客户端功能
-- ✅ 基于 Socket.IO 的信令通信
+- ✅ 信令传输支持 Socket.IO（默认）或 WebSocket
 - ✅ 自动处理连接建立和协商
 - ✅ 支持音视频流和数据通道
 
@@ -177,7 +192,7 @@ CI 在 3 运行时 × 3 操作系统（9 jobs）上运行 10 个测试文件（�
 
 **实现特点**:
 
-- ✅ 基于 Socket.IO 的信令服务器
+- ✅ 信令服务器支持 Socket.IO（默认）或 WebSocket
 - ✅ 完整的房间管理功能
 - ✅ 自动转发信令消息
 - ✅ 支持 STUN/TURN 配置
@@ -454,6 +469,20 @@ CI 在 3 运行时 × 3 操作系统（9 jobs）上运行 10 个测试文件（�
 - ✅ 默认阈值：10 人（可自定义）
 - ✅ 向后兼容：默认使用 auto 模式
 - ✅ 完整的架构切换逻辑和资源清理
+
+### 11. WebSocket 传输测试 (websocket-transport.test.ts) — 8 个测试
+
+- 默认传输为 `"socket.io"`，且 `isAttached()` 为 false
+- 传入 `websocketServer` 时推断为 `"websocket"` 挂载模式，路径 `/ws`
+- 独立 `transport: "websocket"` 在 `/ws` 上
+  `listen()`：张三、李四进入同一房间，offer 能转发
+- 挂到已有 `@dreamer/websocket` Server：`listen()`
+  不另占端口；王五可进房；`close()` 不关闭共享服务
+- 能解析容器 key `"websocketServer"`（`DWEB_WEBSOCKET_SERVER_KEY`）
+- `RTCClient` 使用 `transport: "websocket"` 且 `autoConnect: false`
+  时不会立刻连接
+- `resolveWebSocketSignalingUrl` 将 `http(s)://` 转为 `ws(s)://`，无路径时补上
+  `/ws`
 
 ## 结论
 

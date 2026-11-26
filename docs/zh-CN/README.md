@@ -1,21 +1,23 @@
 # @dreamer/webrtc
 
-> 一个基于 Socket.IO 的 WebRTC
-> 实时音视频通信库，提供完整的信令服务器和客户端实现，兼容 Deno、Bun 和 Node.js 22+
+> WebRTC 实时音视频通信库，提供完整的信令服务器和客户端。信令默认使用
+> Socket.IO，也可选用原生 WebSocket（`@dreamer/websocket`），从而挂到 dweb
+> 已有的 `/ws`。兼容 Deno、Bun 和 Node.js 22+。
 
 **English**: [README](../../README.md) · **Test report (EN)**:
 [en-US/TEST_REPORT.md](../en-US/TEST_REPORT.md)
 
 [![JSR](https://jsr.io/badges/@dreamer/webrtc)](https://jsr.io/@dreamer/webrtc)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](../../LICENSE)
-[![Tests](https://img.shields.io/badge/tests-170%20passed-brightgreen)](./TEST_REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-179%20passed-brightgreen)](./TEST_REPORT.md)
 
 ---
 
 ## 🎯 功能
 
-WebRTC 实时音视频通信库，提供完整的信令服务器（基于
-Socket.IO）和客户端实现，支持一对一和多人房间通话。支持 Mesh、SFU
+WebRTC 实时音视频通信库，提供完整的信令服务器和客户端。信令传输默认是
+Socket.IO；设置 `transport: "websocket"` 即可使用 `@dreamer/websocket`，并挂到
+dweb 已有的 `/ws`，不必再占一个端口。支持一对一和多人房间通话。支持 Mesh、SFU
 和自动切换（Auto）三种架构模式，可根据房间人数自动选择最优架构（小规模使用 Mesh
 点对点连接，大规模使用 SFU
 服务器转发）。提供连接池管理、质量自适应、网络质量监控、自动重连等高级功能，兼容
@@ -25,13 +27,13 @@ Deno、Bun、Node.js 22+ 运行时和现代浏览器环境。
 
 ## 🌍 环境兼容性
 
-| 环境       | 版本要求   | 状态                                                            |
-| ---------- | ---------- | --------------------------------------------------------------- |
-| **Deno**   | 2.6+       | ✅ 完全支持                                                     |
-| **Bun**    | 1.3.5      | ✅ 完全支持                                                     |
-| **Node.js** | 22+       | ✅ 完全支持（服务端；client 子路径仅浏览器）                    |
-| **服务端** | -          | ✅ 支持（兼容 Deno、Bun、Node.js 运行时，提供信令服务器）       |
-| **浏览器** | 现代浏览器 | ✅ 支持（Chrome、Firefox、Safari、Edge 等，提供 WebRTC 客户端） |
+| 环境        | 版本要求   | 状态                                                            |
+| ----------- | ---------- | --------------------------------------------------------------- |
+| **Deno**    | 2.6+       | ✅ 完全支持                                                     |
+| **Bun**     | 1.3.5      | ✅ 完全支持                                                     |
+| **Node.js** | 22+        | ✅ 完全支持（服务端；client 子路径仅浏览器）                    |
+| **服务端**  | -          | ✅ 支持（兼容 Deno、Bun、Node.js 运行时，提供信令服务器）       |
+| **浏览器**  | 现代浏览器 | ✅ 支持（Chrome、Firefox、Safari、Edge 等，提供 WebRTC 客户端） |
 
 ---
 
@@ -63,12 +65,17 @@ npx jsr add @dreamer/webrtc
 import { RTCClient } from "jsr:@dreamer/webrtc/client";
 ```
 
+对外导出路径不变：`jsr:@dreamer/webrtc`、`jsr:@dreamer/webrtc/client`、
+`jsr:@dreamer/webrtc/server`。
+
 ---
 
 ## ✨ 特性
 
 - **核心功能**：
-  - 信令服务器：基于 Socket.IO 的信令服务器，用于 WebRTC 连接建立和协商
+  - 信令服务器：默认 Socket.IO（路径 `/socket.io/`），也可使用原生
+    WebSocket（路径 `/ws`）。可通过 `websocketServer` / `getWebSocketServer`
+    挂到 dweb 已有的 `/ws`；挂载模式下不要调用 `listen()`。Mesh 信令事件不变
   - WebRTC 客户端：浏览器端的 WebRTC 客户端，支持音视频通话
   - 房间管理：支持多人房间，自动处理连接建立
   - STUN/TURN 支持：支持 STUN 和 TURN 服务器配置
@@ -156,7 +163,7 @@ import { SignalingServer } from "jsr:@dreamer/webrtc/server";
 const server = new SignalingServer({
   port: 3000,
   host: "0.0.0.0",
-  path: "/webrtc-signaling",
+  // transport 默认为 "socket.io"；path 默认为 "/socket.io/"
   stunServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
@@ -229,6 +236,32 @@ const client = new RTCClient({
 
 `transport` 默认仍为 `"socket.io"`，现有调用方无需改动。
 
+### 独立 WebSocket 服务（自有端口）
+
+若不是挂到 dweb，`transport: "websocket"` 仍会调用 `listen()`，默认路径为
+`/ws`：
+
+```typescript
+import { SignalingServer } from "jsr:@dreamer/webrtc/server";
+import { RTCClient } from "jsr:@dreamer/webrtc/client";
+
+const server = new SignalingServer({
+  transport: "websocket",
+  port: 3000,
+  path: "/ws", // transport 为 "websocket" 时的默认值
+});
+await server.listen();
+
+const client = new RTCClient({
+  signalingUrl: "http://localhost:3000", // 会转为 ws://localhost:3000/ws
+  transport: "websocket",
+  path: "/ws",
+});
+```
+
+若 `signalingUrl` 已包含路径，则以该路径为准。`http://` 转为 `ws://`，`https://`
+转为 `wss://`。
+
 ### 客户端：建立 WebRTC 连接
 
 ```typescript
@@ -237,6 +270,7 @@ import { RTCClient } from "jsr:@dreamer/webrtc/client";
 // 创建 WebRTC 客户端
 const client = new RTCClient({
   signalingUrl: "http://localhost:3000",
+  // transport 默认为 "socket.io"
   autoConnect: true,
 });
 
@@ -300,36 +334,18 @@ await client.joinRoom("room-123", "user-456");
 
 ## 📊 测试报告
 
-本库经过全面测试，所有 **163** 个测试用例均已通过，测试覆盖率达到
-100%。详细测试报告请查看 [TEST_REPORT.md](./TEST_REPORT.md)。
+完整报告见 [TEST_REPORT.md](./TEST_REPORT.md)。加入 WebSocket
+传输后，最近一次本地跑测（2026-11-26，Asia/Shanghai）：
 
-**测试统计**（2026-01-27）：
+- **Deno**：179 通过，0 失败（`deno task test`）
+- **Bun**：162 通过，0 失败（CI 文件列表，含
+  `tests/websocket-transport.test.ts`）
+- **Node.js 22**：11/11 个测试文件通过（`deno task test:node`）
 
-- **总测试数**: 163
-- **通过**: 163 ✅
-- **失败**: 0
-- **通过率**: 100% ✅
-- **测试执行时间**: 2m37s
-- **测试覆盖**: 所有公共 API、边界情况、错误处理、架构模式功能、钩子生命周期
-- **测试环境**: Deno 2.6+, Bun 1.3.5
-
-**测试类型**：
-
-- ✅
-  客户端/服务端单元与全面测试（client、client-methods、client-comprehensive、server、server-methods、server-comprehensive）
-- ✅ 集成测试（7 个）
-- ✅ 边界情况和错误处理测试（11 个）
-- ✅ 钩子函数执行测试（27 个，beforeAll/afterAll/beforeEach/afterEach）
-- ✅ 浏览器测试（含架构模式测试）
-- ✅ 架构模式测试（10 个，Mesh/SFU/Auto）
-
-**测试亮点**：
-
-- ✅ 所有功能、边界情况、错误处理都有完整的测试覆盖
-- ✅ 集成测试验证了端到端的完整流程
-- ✅ 浏览器测试验证了在真实浏览器环境中的功能
-- ✅ 架构模式测试验证了 Mesh、SFU 和自动切换功能的正确性
-- ✅ 钩子测试验证了测试框架生命周期的正确执行
+CI 现跑 **11** 个单元/集成文件（仍排除
+`tests/browser-playwright.test.ts`）。新增覆盖包括默认 `socket.io` 兼容、独立
+`/ws` 监听、挂到已有服务（不另占端口；`close()` 不关闭共享服务），以及
+`RTCClient` 的 `transport: "websocket"`。
 
 查看完整测试报告：[TEST_REPORT.md](./TEST_REPORT.md)
 
@@ -351,26 +367,43 @@ new SignalingServer(options?: SignalingServerOptions)
 
 - `port?: number`: 端口号（默认：3000）。挂到 dweb `/ws` 时无需传入
 - `host?: string`: 主机地址（默认："0.0.0.0"）
-- `path?: string`: 传输路径（socket.io 默认 `/socket.io/`，websocket 默认 `/ws`）
+- `path?: string`: 传输路径（socket.io 默认 `/socket.io/`，websocket 默认
+  `/ws`）
 - `transport?: "socket.io" | "websocket"`: 默认 `"socket.io"`，保持兼容
-- `websocketServer?: WebSocketServerLike`: 已有的 `@dreamer/websocket` Server（例如 `getWebSocketServer(container)`）。挂载模式：不再 listen，close 也不会关闭该共享服务
-- `container?`: 当 `transport` 为 `"websocket"` 且未传 `websocketServer` 时，复用容器中的 `"websocketServer"`（dweb 注册名）
+- `websocketServer?: WebSocketServerLike`: 已有的 `@dreamer/websocket`
+  Server（例如 `getWebSocketServer(container)`）。挂载模式：不再 listen，close
+  也不会关闭该共享服务
+- `container?`: 当 `transport` 为 `"websocket"` 且未传 `websocketServer`
+  时，复用容器中的 `"websocketServer"`（dweb 注册名）
 - `cors?: CorsOptions`: CORS 配置
 - `stunServers?: ICEServer[]`: STUN 服务器列表
 - `turnServers?: ICEServer[]`: TURN 服务器列表
 
 **方法**：
 
-- `listen(): Promise<void>`: 启动服务器。挂载到已有 WebSocket 服务时为空操作，不另占端口
+- `listen(): Promise<void>`: 启动服务器。挂载到已有 WebSocket
+  服务时为空操作，不另占端口
 - `close(): Promise<void>`: 关闭服务器。不会关闭共享的 `websocketServer`
 - `getTransport(): "socket.io" | "websocket"`: 当前传输类型
 - `isAttached(): boolean`: 是否挂在已有 WebSocket 服务上
 - `getPath(): string`: 传输路径
-- `handleUpgrade(request: Request): Response`: 仅 websocket 可用；使用 `getWebSocketServer` 时 dweb 已注册升级
+- `getPort(): number | undefined`: 独立监听或底层服务的实际端口
+- `getWebSocketServer(): WebSocketServerLike | undefined`: 底层
+  `@dreamer/websocket` Server
+- `handleUpgrade(request: Request): Response`: 仅 websocket 可用；使用
+  `getWebSocketServer` 时 dweb 已注册升级
 - `getRoom(roomId: string): RoomInfo | undefined`: 获取房间信息
 - `getUser(userId: string): UserInfo | undefined`: 获取用户信息
 - `getAllRooms(): RoomInfo[]`: 获取所有房间
 - `getRoomUsers(roomId: string): string[]`: 获取房间内的用户列表
+
+### 辅助 API
+
+- `DWEB_WEBSOCKET_SERVER_KEY`（`"websocketServer"`）：dweb 容器 key，从
+  `@dreamer/webrtc/server` 导出
+- `resolveWebSocketSignalingUrl(signalingUrl, path?)`：从
+  `@dreamer/webrtc/client` 导出。将 `http(s)://host:port` 转为
+  `ws(s)://host:port/ws`（或指定 `path`）。若 `signalingUrl` 已带路径则保留。
 
 ### RTCClient
 
@@ -385,8 +418,10 @@ new RTCClient(options: RTCClientOptions)
 **选项**：
 
 - `signalingUrl: string`: 信令服务器 URL（必需）
-- `transport?: "socket.io" | "websocket"`: 默认 `"socket.io"`。挂到 dweb `/ws` 时设为 `"websocket"`
-- `path?: string`: WebSocket 路径（transport 为 `"websocket"` 时默认 `/ws`）。若 `signalingUrl` 已包含路径则优先生效
+- `transport?: "socket.io" | "websocket"`: 默认 `"socket.io"`。挂到 dweb `/ws`
+  时设为 `"websocket"`
+- `path?: string`: WebSocket 路径（transport 为 `"websocket"` 时默认 `/ws`）。若
+  `signalingUrl` 已包含路径则优先生效
 - `roomId?: string`: 房间 ID（可选）
 - `userId?: string`: 用户 ID（可选）
 - `rtcConfiguration?: RTCConfiguration`: WebRTC 配置选项
@@ -681,6 +716,11 @@ await server.listen();
 
 ## 📝 注意事项
 
+- **信令传输**：默认 `"socket.io"`。挂到 dweb `/ws` 时，服务端和客户端都要设
+  `transport: "websocket"`。挂载模式下不要调用
+  `listen()`（空操作，不会另占端口）。 `close()` 不会关闭共享的
+  `websocketServer`。Mesh 事件（`join-room`、
+  `leave-room`、`signaling`、`user-joined`、`room-joined`、`ice-servers`）不变。
 - **浏览器环境**：客户端代码需要在浏览器环境中运行。在 Node/Bun 等无
   `RTCPeerConnection` 的环境下，`connect()` 会立即将状态置为
   `failed`，不会发起信令连接，调用 `joinRoom` 等会因缺少 WebRTC 能力而失败。
@@ -693,8 +733,12 @@ await server.listen();
 
 ## 变更日志
 
+- **[未发布]** — 可选 WebSocket 信令传输（默认仍为 Socket.IO）；可挂到 dweb
+  `/ws` 而不再 `listen()` 占端口。包版本仍为 1.1.0。详见
+  [CHANGELOG.md](./CHANGELOG.md)。
+- **[1.1.0]** (2026-07-23) — 兼容 Node.js 22+。
 - **[1.0.0]** (2026-02-20) — 首个稳定版。信令服务端、WebRTC
-  客户端、房间管理、连接池、质量自适应等。详见 [CHANGELOG.md](./CHANGELOG.md)。
+  客户端、房间管理、连接池、质量自适应等。
 
 ---
 

@@ -26,17 +26,25 @@ import {
 /**
  * WebRTC 信令服务器
  *
- * 基于 Socket.IO 实现，用于 WebRTC 连接建立和协商。
- * 负责处理房间管理、用户管理、信令消息转发等功能。
+ * 默认基于 Socket.IO；也可使用 `transport: "websocket"`（@dreamer/websocket）。
+ * 传入已有 `websocketServer`（例如 dweb 的 getWebSocketServer()）时为挂载模式：
+ * `listen()` 不会另占端口，`close()` 也不会关闭该共享服务。
+ * 负责处理房间管理、用户管理、信令消息转发等功能。Mesh 事件保持不变。
  *
  * @example
  * ```typescript
+ * // 独立监听（默认 socket.io）
  * const server = new SignalingServer({
  *   port: 3000,
  *   stunServers: [{ urls: "stun:stun.l.google.com:19302" }],
  * });
- *
  * await server.listen();
+ *
+ * // 挂到已有 /ws（不要再 listen）
+ * const attached = new SignalingServer({
+ *   transport: "websocket",
+ *   websocketServer: existingWebSocketServer,
+ * });
  * ```
  */
 export class SignalingServer {

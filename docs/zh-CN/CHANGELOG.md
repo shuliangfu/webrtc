@@ -14,12 +14,18 @@
 ### 新增
 
 - **WebSocket 信令传输**：`SignalingServer` 与 `RTCClient` 支持
-  `transport: "websocket" | "socket.io"`，默认仍为 `"socket.io"`，现有调用方兼容。
-- WebSocket 传输使用已有的 `@dreamer/websocket`，可挂到 dweb 已集成的 `/ws`：传入
-  `websocketServer`（例如 `getWebSocketServer(container)`）或容器 key
-  `"websocketServer"`。挂载模式下 `listen()` 不再占端口，`close()` 也不会关闭共享
-  Server。
+  `transport: "websocket" | "socket.io"`，默认仍为
+  `"socket.io"`，现有调用方兼容。
+- WebSocket 传输使用已有的 `@dreamer/websocket`，可挂到 dweb 已集成的
+  `/ws`：传入 `websocketServer`（例如 `getWebSocketServer(container)`）或容器
+  key `"websocketServer"`。挂载模式下 `listen()` 不再占端口，`close()`
+  也不会关闭共享 Server。
 - 客户端通过 `transport: "websocket"` 与可选 `path: "/ws"` 连接同一路径。
+
+### 文档
+
+- 已同步更新 README（中/英）、示例、JSDoc 与测试报告：WebSocket 传输、挂到 dweb
+  `/ws` 的规则、默认 `/socket.io/` 与 `/ws` 路径，以及不变的 exports。
 
 ---
 
@@ -29,8 +35,8 @@
 
 - **Node.js 22+ 兼容**：服务端包（SignalingServer、WebRTCManager、RTCClient）
   现可在 Node.js 22+ 上运行。源码无 `Deno.*` API、无 `IS_NODE` 分支——所有运行时
-  差异经 `@dreamer/runtime-adapter` 抽象。client 子路径（`@dreamer/webrtc/client`）
-  仍仅限浏览器。
+  差异经 `@dreamer/runtime-adapter` 抽象。client
+  子路径（`@dreamer/webrtc/client`） 仍仅限浏览器。
 
 ### 变更
 
@@ -49,15 +55,16 @@
 - 9-job CI 矩阵：3 Deno v2.9 + 3 Bun + 3 Node 22（Linux/macOS/Windows），无
   Chromium、无 Playwright、无外部服务。
 - `tsconfig.json`（Bundler 模式，供 tsx/Node 使用）。
-- `test-node.mjs`——Node 测试运行器，主进程内执行（不带 `--test` 标志→无 fork/IPC，
-  避免 logger 输出污染 stdout）。
+- `test-node.mjs`——Node 测试运行器，主进程内执行（不带 `--test` 标志→无
+  fork/IPC， 避免 logger 输出污染 stdout）。
 - `--minimum-dependency-age=0` 用于 JSR 依赖解析。
-- 浏览器测试（`tests/browser-playwright.test.ts`，需 Playwright）排除出 CI；CI 仅跑
-  10 个单元/集成测试文件。
-- `package.json` `engines.node >= 22`、`test:node` 脚本；`.npmrc` @jsr registry。
-- `tests/test-utils.ts`：`getAvailablePortAsync` 改为 `await serve(...)`——在 Node
-  上 `serve()` 返回 `Promise<ServeHandle>`（端口绑定异步完成）；不加 `await` 则
-  `handle.shutdown()` 报 "handle.shutdown is not a function"。
+- 浏览器测试（`tests/browser-playwright.test.ts`，需 Playwright）排除出 CI；CI
+  仅跑 10 个单元/集成测试文件。
+- `package.json` `engines.node >= 22`、`test:node` 脚本；`.npmrc` @jsr
+  registry。
+- `tests/test-utils.ts`：`getAvailablePortAsync` 改为 `await serve(...)`——在
+  Node 上 `serve()` 返回 `Promise<ServeHandle>`（端口绑定异步完成）；不加
+  `await` 则 `handle.shutdown()` 报 "handle.shutdown is not a function"。
 
 ---
 

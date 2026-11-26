@@ -136,6 +136,8 @@
           const signalingUrl = signalingUrlInput.value;
           updateStatus("正在连接...");
 
+          // Default transport is Socket.IO. For dweb /ws use
+          // transport: "websocket", path: "/ws" on a build that includes it.
           client = new RTCClient({
             signalingUrl,
             autoConnect: true,

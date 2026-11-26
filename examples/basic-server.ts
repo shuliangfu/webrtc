@@ -8,7 +8,7 @@ import { SignalingServer } from "../src/server/server.ts";
 const server = new SignalingServer({
   port: 3000,
   host: "0.0.0.0",
-  path: "/webrtc-signaling",
+  // transport 默认为 "socket.io"，path 默认为 "/socket.io/"
   stunServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },

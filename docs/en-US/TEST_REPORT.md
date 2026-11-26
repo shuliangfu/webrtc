@@ -2,49 +2,66 @@
 
 ## Test Overview
 
-| Item                  | Value                           |
-| --------------------- | ------------------------------- |
-| **Package version**   | `@dreamer/webrtc@1.1.0`         |
-| **Service container** | `@dreamer/service@1.1.0`        |
-| **Test framework**    | `@dreamer/test@^1.2.3`          |
-| **Test date**         | `2026-07-23`                    |
-| **Test environment**  | Deno 2.9+, Bun 1.3+, Node.js 22+ |
+| Item                  | Value                                     |
+| --------------------- | ----------------------------------------- |
+| **Package version**   | `@dreamer/webrtc@1.1.0`                   |
+| **Service container** | `@dreamer/service@1.1.0`                  |
+| **Test framework**    | `@dreamer/test@^1.2.3`                    |
+| **Test date**         | `2026-07-23`                              |
+| **Test environment**  | Deno 2.9+, Bun 1.3+, Node.js 22+          |
 | **Test file count**   | 10 (unit + integration; browser excluded) |
-| **Total test cases**  | 170 (Deno)                      |
-| **Pass rate**         | 100% ✅                         |
-| **Execution time**    | ~2m (Deno)                      |
+| **Total test cases**  | 170 (Deno)                                |
+| **Pass rate**         | 100% ✅                                   |
+| **Execution time**    | ~2m (Deno)                                |
+
+### Update (2026-11-26, Asia/Shanghai) — WebSocket transport
+
+Package version remains **1.1.0** (1.2.0 is reserved; not published in this
+change). `tests/websocket-transport.test.ts` was added and CI now includes it
+(11 unit/integration files; browser Playwright still excluded).
+
+| Runtime        | Result                  | Notes                                                                                             |
+| -------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
+| **Deno**       | ✅ 179 passed, 0 failed | `deno task test` (~2m0s). Deno counts one extra cleanup step in the new file (8 cases + cleanup). |
+| **Bun**        | ✅ 162 passed, 0 failed | CI file list, including `tests/websocket-transport.test.ts` (8 tests in that file).               |
+| **Node.js 22** | ✅ 11/11 files passed   | `deno task test:node`                                                                             |
+
+The 2026-07-23 baseline below was 170 / 154 / 10 files, before this transport
+work.
 
 ### Cross-Runtime CI Results (Node.js 22+ Compatibility)
 
 CI runs 10 test files (excluding `tests/browser-playwright.test.ts` which needs
 Playwright) on 3 runtimes × 3 OSes (9 jobs):
 
-| Runtime | OS | Result | Notes |
-| ------- | -- | ------ | ----- |
-| **Deno 2.9** | Linux / macOS / Windows | ✅ 170 passed, 0 failed | `deno test -A --minimum-dependency-age=0 --no-check tests/ --ignore=tests/browser-playwright.test.ts` |
-| **Bun** | Linux / macOS / Windows | ✅ 154 passed, 0 failed | `bun test tests/architecture-mode.test.ts ...` (10 files, no browser) |
-| **Node.js 22** | Linux / macOS / Windows | ✅ 10/10 files passed | `node --import tsx --test-force-exit test-node.mjs` (main-process, no fork/IPC) |
+| Runtime        | OS                      | Result                  | Notes                                                                                                 |
+| -------------- | ----------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Deno 2.9**   | Linux / macOS / Windows | ✅ 170 passed, 0 failed | `deno test -A --minimum-dependency-age=0 --no-check tests/ --ignore=tests/browser-playwright.test.ts` |
+| **Bun**        | Linux / macOS / Windows | ✅ 154 passed, 0 failed | `bun test tests/architecture-mode.test.ts ...` (10 files, no browser)                                 |
+| **Node.js 22** | Linux / macOS / Windows | ✅ 10/10 files passed   | `node --import tsx --test-force-exit test-node.mjs` (main-process, no fork/IPC)                       |
 
 > Deno 170 vs Bun 154: the difference is nested step counting (Deno counts
 > nested `describe` steps separately); 0 failures on all runtimes.
 
 ### Test File Statistics
 
-| Test file                      | Count | Status      | Description                                                       |
-| ------------------------------ | ----- | ----------- | ----------------------------------------------------------------- |
-| `architecture-mode.test.ts`    | 10    | ✅ All pass | Architecture mode (Mesh/SFU/Auto)                                 |
-| `client-comprehensive.test.ts` | 18    | ✅ All pass | RTCClient comprehensive (quality adaptation, events, state, etc.) |
-| `client-methods.test.ts`       | 18    | ✅ All pass | RTCClient methods                                                 |
-| `client.test.ts`               | 19    | ✅ All pass | RTCClient basic functionality                                     |
-| `edge-cases.test.ts`           | 12    | ✅ All pass | Edge cases and error handling                                     |
-| `hooks-execution.test.ts`      | 28    | ✅ All pass | Hook execution (beforeAll/afterAll/beforeEach/afterEach)          |
-| `integration.test.ts`          | 8     | ✅ All pass | Client and server integration                                     |
-| `server-comprehensive.test.ts` | 12    | ✅ All pass | SignalingServer comprehensive                                     |
-| `server-methods.test.ts`       | 10    | ✅ All pass | SignalingServer methods                                           |
-| `server.test.ts`               | 35    | ✅ All pass | SignalingServer + WebRTCManager + ServiceContainer integration    |
+| Test file                      | Count | Status      | Description                                                                                                                          |
+| ------------------------------ | ----- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `architecture-mode.test.ts`    | 10    | ✅ All pass | Architecture mode (Mesh/SFU/Auto)                                                                                                    |
+| `client-comprehensive.test.ts` | 18    | ✅ All pass | RTCClient comprehensive (quality adaptation, events, state, etc.)                                                                    |
+| `client-methods.test.ts`       | 18    | ✅ All pass | RTCClient methods                                                                                                                    |
+| `client.test.ts`               | 19    | ✅ All pass | RTCClient basic functionality                                                                                                        |
+| `edge-cases.test.ts`           | 12    | ✅ All pass | Edge cases and error handling                                                                                                        |
+| `hooks-execution.test.ts`      | 28    | ✅ All pass | Hook execution (beforeAll/afterAll/beforeEach/afterEach)                                                                             |
+| `integration.test.ts`          | 8     | ✅ All pass | Client and server integration                                                                                                        |
+| `server-comprehensive.test.ts` | 12    | ✅ All pass | SignalingServer comprehensive                                                                                                        |
+| `server-methods.test.ts`       | 10    | ✅ All pass | SignalingServer methods                                                                                                              |
+| `server.test.ts`               | 35    | ✅ All pass | SignalingServer + WebRTCManager + ServiceContainer integration                                                                       |
+| `websocket-transport.test.ts`  | 8     | ✅ All pass | Socket.IO default; standalone `/ws`; attach without extra listen; `close()` leaves shared server; RTCClient `transport: "websocket"` |
 
 > `browser-playwright.test.ts` (23 tests, needs Playwright + Chromium) is
-> excluded from CI; run locally with `deno test -A tests/browser-playwright.test.ts`.
+> excluded from CI; run locally with
+> `deno test -A tests/browser-playwright.test.ts`.
 
 ## Functional Test Details
 
@@ -76,7 +93,7 @@ Playwright) on 3 runtimes × 3 OSes (9 jobs):
 **Implementation notes**:
 
 - ✅ Full WebRTC client behavior
-- ✅ Socket.IO-based signaling
+- ✅ Signaling over Socket.IO (default) or WebSocket
 - ✅ Automatic connection setup and negotiation
 - ✅ Audio/video streams and data channels
 
@@ -177,7 +194,7 @@ Playwright) on 3 runtimes × 3 OSes (9 jobs):
 
 **Implementation notes**:
 
-- ✅ Socket.IO-based signaling server
+- ✅ Signaling server over Socket.IO (default) or WebSocket
 - ✅ Room management
 - ✅ Automatic signaling forwarding
 - ✅ STUN/TURN support
@@ -453,6 +470,20 @@ Playwright) on 3 runtimes × 3 OSes (9 jobs):
 - ✅ Default threshold: 10 (configurable)
 - ✅ Backward compatible: default auto
 - ✅ Architecture switch logic and resource cleanup
+
+### 11. WebSocket transport tests (websocket-transport.test.ts) — 8 tests
+
+- Default transport is `"socket.io"` and `isAttached()` is false
+- Passing `websocketServer` infers `"websocket"` attach mode and path `/ws`
+- Standalone `transport: "websocket"` `listen()` on `/ws`: 张三 and 李四 join
+  the same room and an offer is forwarded
+- Attach to an existing `@dreamer/websocket` Server: `listen()` does not bind
+  another port; 王五 can join; `close()` does not shut down the shared server
+- Container key `"websocketServer"` (`DWEB_WEBSOCKET_SERVER_KEY`) is resolved
+- `RTCClient` with `transport: "websocket"` and `autoConnect: false` does not
+  connect immediately
+- `resolveWebSocketSignalingUrl` converts `http(s)://` to `ws(s)://` and appends
+  `/ws` unless a path is already present
 
 ## Conclusion
 

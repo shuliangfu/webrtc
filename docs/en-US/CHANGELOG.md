@@ -20,10 +20,16 @@ this change does not retag or publish to JSR.
 - WebSocket transport uses the existing `@dreamer/websocket` package and can
   attach to dweb's `/ws`: pass `websocketServer` (for example
   `getWebSocketServer(container)`) or container key `"websocketServer"`. In
-  attach mode `listen()` does not bind another port, and `close()` does not
-  shut down the shared server.
+  attach mode `listen()` does not bind another port, and `close()` does not shut
+  down the shared server.
 - Clients connect to the same path with `transport: "websocket"` and optional
   `path: "/ws"`.
+
+### Documentation
+
+- README (en + zh-CN), examples, JSDoc, and test reports updated for the
+  WebSocket transport, dweb `/ws` attach rules, default `/socket.io/` vs `/ws`
+  paths, and unchanged exports.
 
 ---
 
@@ -32,8 +38,8 @@ this change does not retag or publish to JSR.
 ### Added
 
 - **Node.js 22+ compatibility**: The server-side package (SignalingServer,
-  WebRTCManager, RTCClient) now runs on Node.js 22+. Source uses no `Deno.*` APIs
-  and no `IS_NODE` branches — all runtime differences are abstracted via
+  WebRTCManager, RTCClient) now runs on Node.js 22+. Source uses no `Deno.*`
+  APIs and no `IS_NODE` branches — all runtime differences are abstracted via
   `@dreamer/runtime-adapter`. The client subpath (`@dreamer/webrtc/client`)
   remains browser-only.
 
@@ -42,9 +48,10 @@ this change does not retag or publish to JSR.
 - Bumped `@dreamer/runtime-adapter` to ^1.2.2 (IS_NODE support, serve() returns
   Promise on Node).
 - Bumped `@dreamer/socket-io` to ^1.2.0 — critical: socket-io 1.2.0 lazy-loads
-  mongodb in `connect()`, fixing Bun's `NotImplementedError: node:v8
-  isBuildingSnapshot` (bson CJS module) when `import { Server }` was used in
-  `src/server/server.ts`.
+  mongodb in `connect()`, fixing Bun's
+  `NotImplementedError: node:v8
+  isBuildingSnapshot` (bson CJS module) when
+  `import { Server }` was used in `src/server/server.ts`.
 - Bumped `@dreamer/service` to ^1.1.0, `@dreamer/i18n` to ^1.1.2,
   `@dreamer/logger` to ^1.1.0, `@dreamer/test` to ^1.2.3.
 - `deno.json` `compilerOptions.lib` now includes `deno.ns` + `esnext` (prevents
