@@ -2,21 +2,26 @@
  * @module @dreamer/webrtc/server/server
  *
  * @fileoverview WebRTC 信令服务器
- * 基于 Socket.IO 实现 WebRTC 信令服务器，用于 WebRTC 连接建立和协商
+ * 基于 Socket.IO（默认）或 @dreamer/websocket 实现信令，用于 WebRTC 连接建立和协商
  */
 
 import { createLogger } from "@dreamer/logger";
 import type { ServiceContainer } from "@dreamer/service";
-import type { SocketIOSocket } from "@dreamer/socket-io";
-import { Server as SocketIOServer } from "@dreamer/socket-io";
+import type { WebSocketServerLike } from "../types.ts";
 import { $tr } from "../i18n.ts";
 import type {
   ICEServer,
   RoomInfo,
   SignalingMessage,
   SignalingServerOptions,
+  SignalingTransportType,
   UserInfo,
 } from "../types.ts";
+import {
+  createSignalingTransport,
+  type SignalingSocket,
+  type SignalingTransport,
+} from "./transport.ts";
 
 /**
  * WebRTC 信令服务器
@@ -35,8 +40,8 @@ import type {
  * ```
  */
 export class SignalingServer {
-  /** Socket.IO 服务器实例 */
-  private io: SocketIOServer;
+  /** 信令传输（Socket.IO 或 WebSocket） */
+  private transportLayer: SignalingTransport;
   /** 日志器实例 */
   private logger = createLogger({
     level: "info",
@@ -81,22 +86,17 @@ export class SignalingServer {
    * 创建信令服务器实例
    *
    * @param options - 服务器配置选项
-   * @param options.port - 端口号（默认：3000）
+   * @param options.port - 端口号（默认：3000；挂载到已有 /ws 时无需传入）
    * @param options.host - 主机地址（默认："0.0.0.0"）
-   * @param options.path - Socket.IO 路径（默认："/webrtc-signaling"）
+   * @param options.path - 传输路径（socket.io 默认 "/socket.io/"，websocket 默认 "/ws"）
+   * @param options.transport - 传输类型（默认 "socket.io"）
+   * @param options.websocketServer - 已有的 @dreamer/websocket Server（挂载模式，不再 listen）
    * @param options.cors - CORS 配置
    * @param options.stunServers - STUN 服务器列表
    * @param options.turnServers - TURN 服务器列表
    */
   constructor(options: SignalingServerOptions = {}) {
-    // 创建 Socket.IO 服务器
-    // 使用默认路径 /socket.io/ 以兼容 Socket.IO 客户端
-    this.io = new SocketIOServer({
-      port: options.port || 3000,
-      host: options.host || "0.0.0.0",
-      path: options.path || "/socket.io/",
-      cors: options.cors,
-    });
+    this.transportLayer = createSignalingTransport(options);
 
     // 配置 STUN/TURN 服务器
     if (options.stunServers) {
@@ -120,7 +120,7 @@ export class SignalingServer {
   /**
    * 设置连接处理器
    *
-   * 为 Socket.IO 服务器设置连接事件处理器，包括：
+   * 为信令传输设置连接事件处理器，包括：
    * - `join-room`: 处理用户加入房间
    * - `leave-room`: 处理用户离开房间
    * - `signaling`: 处理信令消息（offer、answer、ice-candidate）
@@ -130,7 +130,7 @@ export class SignalingServer {
    * @private
    */
   private setupConnectionHandlers(): void {
-    this.io.on("connection", (socket: SocketIOSocket) => {
+    this.transportLayer.onConnection((socket: SignalingSocket) => {
       this.logger.info(`[SignalingServer] 新连接: ${socket.id}`);
 
       // 处理加入房间（SocketEventListener 为 (data?: unknown) => void，回调内断言类型）
@@ -169,7 +169,7 @@ export class SignalingServer {
    * - 创建或更新用户信息
    * - 创建或获取房间信息
    * - 将用户添加到房间
-   * - 将 Socket 加入 Socket.IO 房间
+   * - 将 Socket 加入传输层房间
    * - 通知房间内其他用户有新用户加入
    * - 发送房间信息给新加入的用户
    *
@@ -179,7 +179,7 @@ export class SignalingServer {
    * @param userId - 用户 ID（可选，如果不提供则使用 socket.id）
    */
   private handleJoinRoom(
-    socket: SocketIOSocket,
+    socket: SignalingSocket,
     roomId: string,
     userId?: string,
   ): void {
@@ -241,14 +241,14 @@ export class SignalingServer {
    * - 从房间中移除用户
    * - 如果房间为空，删除房间
    * - 通知房间内其他用户有用户离开
-   * - 从 Socket.IO 房间中移除 Socket
+   * - 从传输层房间中移除 Socket
    * - 更新用户信息
    * - 清理用户到 Socket 的映射
    *
    * @private
    * @param socket - Socket.IO Socket 实例
    */
-  private handleLeaveRoom(socket: SocketIOSocket): void {
+  private handleLeaveRoom(socket: SignalingSocket): void {
     const userId = this.socketToUser.get(socket.id);
     if (!userId) return;
 
@@ -303,7 +303,7 @@ export class SignalingServer {
    * @param message - 信令消息对象
    */
   private handleSignaling(
-    socket: SocketIOSocket,
+    socket: SignalingSocket,
     message: SignalingMessage,
   ): void {
     const startTime = Date.now();
@@ -380,7 +380,7 @@ export class SignalingServer {
   private queueMessage(
     roomId: string,
     message: SignalingMessage,
-    _socket: SocketIOSocket,
+    _socket: SignalingSocket,
   ): void {
     if (!this.messageQueue.has(roomId)) {
       this.messageQueue.set(roomId, []);
@@ -426,9 +426,7 @@ export class SignalingServer {
       const senderSocketId = this.userToSocket.get(message.from || "");
       if (!senderSocketId) continue;
 
-      const namespace = this.io.of("/");
-      const sockets = namespace.getSockets();
-      const senderSocket = sockets.get(senderSocketId);
+      const senderSocket = this.transportLayer.getSocket(senderSocketId);
       if (!senderSocket) continue;
 
       this.sendMessage(message, senderSocket, roomId);
@@ -449,7 +447,7 @@ export class SignalingServer {
    */
   private sendMessage(
     message: SignalingMessage,
-    socket: SocketIOSocket,
+    socket: SignalingSocket,
     roomId: string,
   ): void {
     // 如果指定了接收者，只发送给该用户
@@ -502,16 +500,13 @@ export class SignalingServer {
    * @param userId - 用户 ID
    * @returns Socket 实例，如果用户不存在则返回 null
    */
-  private findSocketByUserId(userId: string): SocketIOSocket | null {
+  private findSocketByUserId(userId: string): SignalingSocket | null {
     const socketId = this.userToSocket.get(userId);
     if (!socketId) {
       return null;
     }
 
-    // 从 Socket.IO 服务器获取 Socket
-    const namespace = this.io.of("/");
-    const sockets = namespace.getSockets();
-    return sockets.get(socketId) || null;
+    return this.transportLayer.getSocket(socketId) ?? null;
   }
 
   /**
@@ -528,7 +523,7 @@ export class SignalingServer {
    * @param reason - 断开连接的原因
    */
   private handleDisconnect(
-    socket: SocketIOSocket,
+    socket: SignalingSocket,
     reason: string,
   ): void {
     const userId = this.socketToUser.get(socket.id);
@@ -548,7 +543,7 @@ export class SignalingServer {
   /**
    * 启动服务器
    *
-   * 启动 Socket.IO 服务器并开始监听连接。
+   * 启动信令传输。若已挂载到现有 WebSocket 服务，则不会另占端口。
    *
    * @example
    * ```typescript
@@ -557,11 +552,19 @@ export class SignalingServer {
    * ```
    */
   async listen(): Promise<void> {
-    await this.io.listen();
+    if (this.transportLayer.attached) {
+      await this.transportLayer.prepare?.();
+      this.logger.info(
+        `[SignalingServer] 已挂载到现有 WebSocket 服务（path=${this.transportLayer.path}），不另占端口`,
+      );
+      return;
+    }
+    await this.transportLayer.listen();
+    const port = this.transportLayer.getPort?.() ??
+      this.transportLayer.port ??
+      3000;
     this.logger.info(
-      `[SignalingServer] 信令服务器已启动，监听端口 ${
-        this.io.options.port || 3000
-      }`,
+      `[SignalingServer] 信令服务器已启动，传输=${this.transportLayer.type}，监听端口 ${port}`,
     );
   }
 
@@ -584,8 +587,56 @@ export class SignalingServer {
     this.messageQueueTimers.clear();
     this.messageQueue.clear();
 
-    await this.io.close();
+    await this.transportLayer.close();
     this.logger.info("[SignalingServer] 信令服务器已关闭");
+  }
+
+  /**
+   * 当前信令传输类型。默认 `"socket.io"`。
+   */
+  getTransport(): SignalingTransportType {
+    return this.transportLayer.type;
+  }
+
+  /**
+   * 是否挂载到调用方已有的 WebSocket 服务（不会 listen 占新端口）。
+   */
+  isAttached(): boolean {
+    return this.transportLayer.attached;
+  }
+
+  /**
+   * 独立监听或底层服务的实际端口。
+   */
+  getPort(): number | undefined {
+    return this.transportLayer.getPort?.() ?? this.transportLayer.port;
+  }
+
+  /**
+   * 传输路径（socket.io 默认 `/socket.io/`，websocket 默认 `/ws`）。
+   */
+  getPath(): string {
+    return this.transportLayer.path;
+  }
+
+  /**
+   * 将 HTTP 升级请求交给底层 @dreamer/websocket。
+   * 仅 websocket 传输可用。dweb 已通过 registerWebSocketUpgrade 注册时无需再调此方法。
+   */
+  handleUpgrade(request: Request): Response {
+    if (!this.transportLayer.handleUpgrade) {
+      throw new Error(
+        'SignalingServer.handleUpgrade is only available when transport is "websocket"',
+      );
+    }
+    return this.transportLayer.handleUpgrade(request);
+  }
+
+  /**
+   * 底层 @dreamer/websocket Server。非 websocket 传输时返回 undefined。
+   */
+  getWebSocketServer(): WebSocketServerLike | undefined {
+    return this.transportLayer.getWebSocketServer?.();
   }
 
   /**

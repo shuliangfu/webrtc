@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+Package version remains 1.1.0. 1.2.0 is reserved for a later confirmed release;
+this change does not retag or publish to JSR.
+
+### Added
+
+- **WebSocket signaling transport**: `SignalingServer` and `RTCClient` accept
+  `transport: "websocket" | "socket.io"`. Default remains `"socket.io"` so
+  existing callers keep working.
+- WebSocket transport uses the existing `@dreamer/websocket` package and can
+  attach to dweb's `/ws`: pass `websocketServer` (for example
+  `getWebSocketServer(container)`) or container key `"websocketServer"`. In
+  attach mode `listen()` does not bind another port, and `close()` does not
+  shut down the shared server.
+- Clients connect to the same path with `transport: "websocket"` and optional
+  `path: "/ws"`.
+
+---
+
 ## [1.1.0] - 2026-07-23
 
 ### Added

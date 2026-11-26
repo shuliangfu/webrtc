@@ -19,7 +19,8 @@
     "@dreamer/logger": "npm:@jsr/dreamer__logger@^1.1.0",
     "@dreamer/runtime-adapter": "npm:@jsr/dreamer__runtime-adapter@^1.2.2",
     "@dreamer/service": "npm:@jsr/dreamer__service@^1.1.0",
-    "@dreamer/socket-io": "npm:@jsr/dreamer__socket-io@^1.2.0"
+    "@dreamer/socket-io": "npm:@jsr/dreamer__socket-io@^1.2.0",
+    "@dreamer/websocket": "npm:@jsr/dreamer__websocket@^1.1.0"
   },
   "devDependencies": {
     "@dreamer/test": "npm:@jsr/dreamer__test@^1.2.3",
@@ -28,5 +29,10 @@
   "engines": {
     "node": ">=22"
   },
-  "keywords": ["webrtc", "socket-io", "dreamer"]
+  "keywords": [
+    "webrtc",
+    "socket-io",
+    "dreamer",
+    "websocket"
+  ]
 }

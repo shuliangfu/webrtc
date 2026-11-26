@@ -7,6 +7,22 @@
 
 ---
 
+## [未发布]
+
+包版本仍为 1.1.0。1.2.0 预留给确认后再发布的版本，本次不打标签、不发 JSR。
+
+### 新增
+
+- **WebSocket 信令传输**：`SignalingServer` 与 `RTCClient` 支持
+  `transport: "websocket" | "socket.io"`，默认仍为 `"socket.io"`，现有调用方兼容。
+- WebSocket 传输使用已有的 `@dreamer/websocket`，可挂到 dweb 已集成的 `/ws`：传入
+  `websocketServer`（例如 `getWebSocketServer(container)`）或容器 key
+  `"websocketServer"`。挂载模式下 `listen()` 不再占端口，`close()` 也不会关闭共享
+  Server。
+- 客户端通过 `transport: "websocket"` 与可选 `path: "/ws"` 连接同一路径。
+
+---
+
 ## [1.1.0] - 2026-07-23
 
 ### 新增

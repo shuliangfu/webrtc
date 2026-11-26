@@ -58,7 +58,7 @@ jobs:
         run: bun install || true
 
       - name: Test (Bun)
-        run: bun test tests/architecture-mode.test.ts tests/client.test.ts tests/client-comprehensive.test.ts tests/client-methods.test.ts tests/edge-cases.test.ts tests/hooks-execution.test.ts tests/integration.test.ts tests/server.test.ts tests/server-comprehensive.test.ts tests/server-methods.test.ts
+        run: bun test tests/architecture-mode.test.ts tests/client.test.ts tests/client-comprehensive.test.ts tests/client-methods.test.ts tests/edge-cases.test.ts tests/hooks-execution.test.ts tests/integration.test.ts tests/server.test.ts tests/server-comprehensive.test.ts tests/server-methods.test.ts tests/websocket-transport.test.ts
 
   # ───────────────── Node.js 22+ ─────────────────
   test-node:

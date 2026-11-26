@@ -8,3 +8,11 @@
 export * from "../types.ts";
 export * from "./client.ts";
 export * from "./sfu-adapter.ts";
+export {
+  createSignalingClient,
+  resolveWebSocketSignalingUrl,
+} from "./transport.ts";
+export type {
+  CreateSignalingClientOptions,
+  SignalingClient,
+} from "./transport.ts";

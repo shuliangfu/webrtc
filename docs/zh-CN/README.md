@@ -171,10 +171,63 @@ const server = new SignalingServer({
   // ],
 });
 
-// 启动服务器
+// 启动服务器（独立监听）。挂到 dweb 已有 /ws 时不要再调用 listen()。
 await server.listen();
 console.log("WebRTC 信令服务器运行在 http://localhost:3000");
 ```
+
+### 挂到 dweb 已有的 `/ws`（不另占端口）
+
+dweb 在 `socket.adapter` 为 `"websocket"` 时，会把 `@dreamer/websocket` 挂到同一
+HTTP 端口。将 SignalingServer 挂到该实例上即可；**不要**再调用 `listen()`（挂载
+模式下它是空操作，不会再占端口）。`close()` 也不会关闭这个共享 WebSocket 服务。
+
+```typescript
+// config/main.ts（dweb AppConfig）
+import type { AppConfig } from "@dreamer/dweb";
+
+export default {
+  socket: {
+    adapter: "websocket",
+    path: "/ws",
+  },
+} satisfies AppConfig;
+```
+
+```typescript
+// main.ts
+import { App, getWebSocketServer } from "@dreamer/dweb";
+import { SignalingServer } from "jsr:@dreamer/webrtc/server";
+
+const app = new App();
+app.on("init", () => {
+  if (app.container.has("websocketServer")) {
+    const signaling = new SignalingServer({
+      transport: "websocket",
+      websocketServer: getWebSocketServer(app.container),
+      // path 沿用已有服务（一般为 /ws）
+    });
+    // 不要调用 signaling.listen() — dweb 已在本 HTTP 端口提供 /ws
+    app.container.registerSingleton("SignalingServer", () => signaling);
+  }
+});
+app.start();
+```
+
+客户端（同一主机和端口，WebSocket 路径 `/ws`）：
+
+```typescript
+import { RTCClient } from "jsr:@dreamer/webrtc/client";
+
+const client = new RTCClient({
+  signalingUrl: "http://127.0.0.1:8014",
+  transport: "websocket",
+  path: "/ws", // transport 为 "websocket" 时的默认值
+  autoConnect: true,
+});
+```
+
+`transport` 默认仍为 `"socket.io"`，现有调用方无需改动。
 
 ### 客户端：建立 WebRTC 连接
 
@@ -296,17 +349,24 @@ new SignalingServer(options?: SignalingServerOptions)
 
 **选项**：
 
-- `port?: number`: 端口号（默认：3000）
+- `port?: number`: 端口号（默认：3000）。挂到 dweb `/ws` 时无需传入
 - `host?: string`: 主机地址（默认："0.0.0.0"）
-- `path?: string`: Socket.IO 路径（默认："/webrtc-signaling"）
+- `path?: string`: 传输路径（socket.io 默认 `/socket.io/`，websocket 默认 `/ws`）
+- `transport?: "socket.io" | "websocket"`: 默认 `"socket.io"`，保持兼容
+- `websocketServer?: WebSocketServerLike`: 已有的 `@dreamer/websocket` Server（例如 `getWebSocketServer(container)`）。挂载模式：不再 listen，close 也不会关闭该共享服务
+- `container?`: 当 `transport` 为 `"websocket"` 且未传 `websocketServer` 时，复用容器中的 `"websocketServer"`（dweb 注册名）
 - `cors?: CorsOptions`: CORS 配置
 - `stunServers?: ICEServer[]`: STUN 服务器列表
 - `turnServers?: ICEServer[]`: TURN 服务器列表
 
 **方法**：
 
-- `listen(): Promise<void>`: 启动服务器
-- `close(): Promise<void>`: 关闭服务器
+- `listen(): Promise<void>`: 启动服务器。挂载到已有 WebSocket 服务时为空操作，不另占端口
+- `close(): Promise<void>`: 关闭服务器。不会关闭共享的 `websocketServer`
+- `getTransport(): "socket.io" | "websocket"`: 当前传输类型
+- `isAttached(): boolean`: 是否挂在已有 WebSocket 服务上
+- `getPath(): string`: 传输路径
+- `handleUpgrade(request: Request): Response`: 仅 websocket 可用；使用 `getWebSocketServer` 时 dweb 已注册升级
 - `getRoom(roomId: string): RoomInfo | undefined`: 获取房间信息
 - `getUser(userId: string): UserInfo | undefined`: 获取用户信息
 - `getAllRooms(): RoomInfo[]`: 获取所有房间
@@ -325,6 +385,8 @@ new RTCClient(options: RTCClientOptions)
 **选项**：
 
 - `signalingUrl: string`: 信令服务器 URL（必需）
+- `transport?: "socket.io" | "websocket"`: 默认 `"socket.io"`。挂到 dweb `/ws` 时设为 `"websocket"`
+- `path?: string`: WebSocket 路径（transport 为 `"websocket"` 时默认 `/ws`）。若 `signalingUrl` 已包含路径则优先生效
 - `roomId?: string`: 房间 ID（可选）
 - `userId?: string`: 用户 ID（可选）
 - `rtcConfiguration?: RTCConfiguration`: WebRTC 配置选项

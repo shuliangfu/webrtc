@@ -7,3 +7,8 @@
 
 export * from "./server.ts";
 export * from "../types.ts";
+export {
+  createSignalingTransport,
+  DWEB_WEBSOCKET_SERVER_KEY,
+} from "./transport.ts";
+export type { SignalingSocket, SignalingTransport } from "./transport.ts";

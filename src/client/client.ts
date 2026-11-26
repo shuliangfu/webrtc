@@ -5,7 +5,6 @@
  * 浏览器端的 WebRTC 客户端实现，用于建立音视频通话连接
  */
 
-import { Client as SocketIOClient } from "@dreamer/socket-io/client";
 import type {
   ArchitectureMode,
   ConnectionState,
@@ -19,6 +18,7 @@ import type {
 } from "../types.ts";
 import { logger } from "./logger.ts";
 import { SFUAdapter } from "./sfu-adapter.ts";
+import { createSignalingClient, type SignalingClient } from "./transport.ts";
 import type {
   MediaStream,
   MediaStreamConstraints,
@@ -42,8 +42,8 @@ type SocketOnListener = (data: unknown) => void;
  * 用于浏览器端建立 WebRTC 音视频通话连接
  */
 export class RTCClient {
-  /** Socket.IO 客户端实例 */
-  private socket: SocketIOClient;
+  /** 信令传输客户端（Socket.IO 或 WebSocket） */
+  private socket: SignalingClient;
   /** RTCPeerConnection 实例（点对点模式，单个连接） */
   private peerConnection?: RTCPeerConnection;
   /** 多人房间模式：对等体连接映射（userId -> RTCPeerConnection） */
@@ -163,16 +163,15 @@ export class RTCClient {
       maxSize: this.options.connectionPoolSize || 5,
     });
 
-    // 创建 Socket.IO 客户端（始终传 autoConnect: false，由本类在下方按 options.autoConnect 单独调用 connect，
-    // 避免 Socket.IO 构造时与后续 connect() 并发导致 this.transport 被覆盖，在 Bun 下出现 transport 为 null）
-    // Socket.IO 客户端会自动在 URL 后添加 /socket.io/，所以服务器也需要使用 /socket.io/ 路径
-    this.socket = new SocketIOClient({
-      url: this.options.signalingUrl,
-      autoConnect: false,
+    // 创建信令客户端。Socket.IO 始终 autoConnect: false，由本类按 options.autoConnect 再 connect()。
+    // WebSocket 客户端库构造时会立刻连接，故在 transport 适配器内延迟实例化。
+    this.socket = createSignalingClient({
+      transport: this.options.transport ?? "socket.io",
+      signalingUrl: this.options.signalingUrl,
+      path: this.options.path,
       autoReconnect: this.options.reconnect,
-      reconnectionDelay: this.options.reconnectInterval,
-      reconnectionDelayMax: this.options.reconnectInterval * 5,
-      reconnectionAttempts: this.options.maxReconnectAttempts,
+      reconnectInterval: this.options.reconnectInterval,
+      maxReconnectAttempts: this.options.maxReconnectAttempts,
     });
 
     // 初始化 SFU 适配器（如果配置了 SFU）
@@ -208,7 +207,7 @@ export class RTCClient {
   /**
    * 设置信令处理器
    *
-   * 为 Socket.IO 客户端设置事件处理器，包括：
+   * 为信令客户端设置事件处理器，包括：
    * - `connect`: 连接成功时更新连接状态
    * - `ice-servers`: 接收 ICE 服务器配置并更新 RTC 配置
    * - `signaling`: 接收并处理信令消息（offer、answer、ice-candidate）

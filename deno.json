@@ -42,7 +42,8 @@
     "@dreamer/service": "jsr:@dreamer/service@^1.1.0",
     "@dreamer/socket-io": "jsr:@dreamer/socket-io@^1.2.0",
     "@dreamer/logger": "jsr:@dreamer/logger@^1.1.0",
-    "@dreamer/test": "jsr:@dreamer/test@^1.2.3"
+    "@dreamer/test": "jsr:@dreamer/test@^1.2.3",
+    "@dreamer/websocket": "jsr:@dreamer/websocket@^1.1.0"
   },
   "tasks": {
     "test": "deno test -A --minimum-dependency-age=0 --no-check tests/ --ignore=tests/browser-playwright.test.ts",

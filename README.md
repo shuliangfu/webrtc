@@ -176,10 +176,64 @@ const server = new SignalingServer({
   // ],
 });
 
-// Start server
+// Start server (standalone). Do not call listen() when attaching to dweb /ws.
 await server.listen();
 console.log("WebRTC signaling server running at http://localhost:3000");
 ```
+
+### Attach to an existing dweb `/ws` (no extra port)
+
+dweb already mounts `@dreamer/websocket` on the same HTTP port when
+`socket.adapter` is `"websocket"`. Hang SignalingServer onto that server; do
+**not** call `listen()` (it is a no-op in attach mode and will not bind another
+port). `close()` will not shut down the shared WebSocket server.
+
+```typescript
+// config/main.ts (dweb AppConfig)
+import type { AppConfig } from "@dreamer/dweb";
+
+export default {
+  socket: {
+    adapter: "websocket",
+    path: "/ws",
+  },
+} satisfies AppConfig;
+```
+
+```typescript
+// main.ts
+import { App, getWebSocketServer } from "@dreamer/dweb";
+import { SignalingServer } from "jsr:@dreamer/webrtc/server";
+
+const app = new App();
+app.on("init", () => {
+  if (app.container.has("websocketServer")) {
+    const signaling = new SignalingServer({
+      transport: "websocket",
+      websocketServer: getWebSocketServer(app.container),
+      // path comes from the existing server (typically /ws)
+    });
+    // Do not call signaling.listen() — dweb already serves /ws on this HTTP port.
+    app.container.registerSingleton("SignalingServer", () => signaling);
+  }
+});
+app.start();
+```
+
+Client (same host and port, WebSocket path `/ws`):
+
+```typescript
+import { RTCClient } from "jsr:@dreamer/webrtc/client";
+
+const client = new RTCClient({
+  signalingUrl: "http://127.0.0.1:8014",
+  transport: "websocket",
+  path: "/ws", // default when transport is "websocket"
+  autoConnect: true,
+});
+```
+
+`transport` defaults to `"socket.io"` so existing callers stay compatible.
 
 ### Client: establish WebRTC connection
 
@@ -300,17 +354,24 @@ new SignalingServer(options?: SignalingServerOptions)
 
 **Options**:
 
-- `port?: number`: Port (default: 3000)
+- `port?: number`: Port (default: 3000). Not needed in dweb attach mode.
 - `host?: string`: Host (default: "0.0.0.0")
-- `path?: string`: Socket.IO path (default: "/webrtc-signaling")
+- `path?: string`: Transport path (socket.io default `/socket.io/`, websocket default `/ws`)
+- `transport?: "socket.io" | "websocket"`: Default `"socket.io"` for compatibility
+- `websocketServer?: WebSocketServerLike`: Existing `@dreamer/websocket` Server (for example `getWebSocketServer(container)`). Attach-only: no extra listen, close does not shut it down
+- `container?`: If `transport` is `"websocket"` and `websocketServer` is omitted, reuse container key `"websocketServer"` (dweb)
 - `cors?: CorsOptions`: CORS
 - `stunServers?: ICEServer[]`: STUN servers
 - `turnServers?: ICEServer[]`: TURN servers
 
 **Methods**:
 
-- `listen(): Promise<void>`: Start server
-- `close(): Promise<void>`: Close server
+- `listen(): Promise<void>`: Start server. No-op (no new port) when attached to an existing WebSocket server
+- `close(): Promise<void>`: Close server. Does not close a shared `websocketServer`
+- `getTransport(): "socket.io" | "websocket"`: Current transport
+- `isAttached(): boolean`: Whether hanging on an existing WebSocket server
+- `getPath(): string`: Transport path
+- `handleUpgrade(request: Request): Response`: Websocket only; dweb already registers this when using `getWebSocketServer`
 - `getRoom(roomId: string): RoomInfo | undefined`: Get room info
 - `getUser(userId: string): UserInfo | undefined`: Get user info
 - `getAllRooms(): RoomInfo[]`: Get all rooms
@@ -329,6 +390,8 @@ new RTCClient(options: RTCClientOptions)
 **Options**:
 
 - `signalingUrl: string`: Signaling server URL (required)
+- `transport?: "socket.io" | "websocket"`: Default `"socket.io"`. Use `"websocket"` with dweb `/ws`
+- `path?: string`: WebSocket path (default `/ws` when transport is `"websocket"`). Ignored if `signalingUrl` already includes a path
 - `roomId?: string`: Room ID (optional)
 - `userId?: string`: User ID (optional)
 - `rtcConfiguration?: RTCConfiguration`: WebRTC config

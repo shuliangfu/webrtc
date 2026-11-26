@@ -223,6 +223,28 @@ export type ICEConnectionState =
 /**
  * 信令服务器选项
  */
+/**
+ * 信令传输类型。
+ * - `"socket.io"`：默认，兼容现有调用方，路径默认 `/socket.io/`。
+ * - `"websocket"`：使用 @dreamer/websocket，可挂到 dweb 已有的 `/ws`。
+ */
+export type SignalingTransportType = "socket.io" | "websocket";
+
+/**
+ * 已有的 @dreamer/websocket Server 形状（例如 dweb 的 getWebSocketServer()）。
+ * 使用结构化类型，避免在客户端入口强制加载服务端子路径。
+ */
+export interface WebSocketServerLike {
+  on(event: "connection", listener: (socket: any) => void): void;
+  of(name: string): { getSockets(): any[] | Map<string, any> };
+  handleUpgrade(request: Request): Response;
+  prepare(): Promise<void>;
+  close(): Promise<void>;
+  getPort(): number;
+  options: { path?: string; port?: number; host?: string };
+  listen?(host?: string, port?: number): Promise<void>;
+}
+
 export interface SignalingServerOptions {
   port?: number;
   host?: string;
@@ -233,6 +255,25 @@ export interface SignalingServerOptions {
   };
   stunServers?: ICEServer[];
   turnServers?: ICEServer[];
+  /**
+   * 信令传输，默认 `"socket.io"`，以保持现有调用方兼容。
+   * 若提供 `websocketServer`，即使未显式设置也会使用 `"websocket"`。
+   */
+  transport?: SignalingTransportType;
+  /**
+   * 已有的 @dreamer/websocket Server（例如 dweb 的 `getWebSocketServer(container)`）。
+   * 传入后 SignalingServer 只挂接信令处理器，`listen()` 不会另占端口，
+   * `close()` 也不会关闭该共享 Server。
+   */
+  websocketServer?: WebSocketServerLike;
+  /**
+   * 可选服务容器。当 transport 为 `"websocket"` 且未传 `websocketServer` 时，
+   * 若容器中有 key `"websocketServer"`（dweb 注册名），则复用该实例。
+   */
+  container?: {
+    has(name: string): boolean;
+    get<T = unknown>(name: string): T;
+  };
 }
 
 /**
@@ -241,6 +282,16 @@ export interface SignalingServerOptions {
 export interface RTCClientOptions {
   /** 信令服务器 URL（必需） */
   signalingUrl: string;
+  /**
+   * 信令传输，默认 `"socket.io"`。
+   * 服务端挂在 dweb `/ws` 时请设为 `"websocket"`，signalingUrl 指向同一 HTTP 端口。
+   */
+  transport?: SignalingTransportType;
+  /**
+   * 传输路径。`socket.io` 由客户端库处理（默认 `/socket.io/`）；
+   * `websocket` 默认 `"/ws"`。若 signalingUrl 已包含路径则优先生效。
+   */
+  path?: string;
   /** 房间 ID（可选） */
   roomId?: string;
   /** 用户 ID（可选） */
