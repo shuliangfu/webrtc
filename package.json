@@ -1,6 +1,6 @@
 {
   "name": "@dreamer/webrtc",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "WebRTC signaling and client utilities for Deno, Bun, and Node.js 22+. Socket.IO by default; optional native WebSocket, including attach to dweb /ws.",
   "type": "module",
   "license": "Apache-2.0",

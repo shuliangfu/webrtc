@@ -731,9 +731,9 @@ await server.listen();
 
 ## Changelog
 
-- **[Unreleased]** — Optional WebSocket signaling transport (default remains
-  Socket.IO); attach to dweb `/ws` without an extra `listen()`. Package version
-  is still 1.1.0. See [CHANGELOG.md](./docs/en-US/CHANGELOG.md).
+- **[1.2.0]** (2026-11-28) — Optional WebSocket signaling transport (default
+  remains Socket.IO); attach to dweb `/ws` without an extra `listen()`. See
+  [CHANGELOG.md](./docs/en-US/CHANGELOG.md).
 - **[1.1.0]** (2026-07-23) — Node.js 22+ compatibility.
 - **[1.0.0]** (2026-02-20) — Initial stable release. Signaling server, WebRTC
   client, room management, connection pool, quality adaptation.

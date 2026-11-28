@@ -4,7 +4,7 @@
 
 | Item                  | Value                                     |
 | --------------------- | ----------------------------------------- |
-| **Package version**   | `@dreamer/webrtc@1.1.0`                   |
+| **Package version**   | `@dreamer/webrtc@1.2.0`                   |
 | **Service container** | `@dreamer/service@1.1.0`                  |
 | **Test framework**    | `@dreamer/test@^1.2.3`                    |
 | **Test date**         | `2026-07-23`                              |
@@ -16,9 +16,9 @@
 
 ### Update (2026-11-26, Asia/Shanghai) — WebSocket transport
 
-Package version remains **1.1.0** (1.2.0 is reserved; not published in this
-change). `tests/websocket-transport.test.ts` was added and CI now includes it
-(11 unit/integration files; browser Playwright still excluded).
+These tests were added for the 1.2.0 WebSocket signaling transport (released
+2026-11-28). `tests/websocket-transport.test.ts` was added and CI now includes
+it (11 unit/integration files; browser Playwright still excluded).
 
 | Runtime        | Result                  | Notes                                                                                             |
 | -------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |

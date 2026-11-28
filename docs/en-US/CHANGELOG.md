@@ -7,10 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
-
-Package version remains 1.1.0. 1.2.0 is reserved for a later confirmed release;
-this change does not retag or publish to JSR.
+## [1.2.0] - 2026-11-28
 
 ### Added
 

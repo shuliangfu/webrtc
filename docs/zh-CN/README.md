@@ -733,8 +733,8 @@ await server.listen();
 
 ## 变更日志
 
-- **[未发布]** — 可选 WebSocket 信令传输（默认仍为 Socket.IO）；可挂到 dweb
-  `/ws` 而不再 `listen()` 占端口。包版本仍为 1.1.0。详见
+- **[1.2.0]** (2026-11-28) — 可选 WebSocket 信令传输（默认仍为
+  Socket.IO）；可挂到 dweb `/ws` 而不再 `listen()` 占端口。详见
   [CHANGELOG.md](./CHANGELOG.md)。
 - **[1.1.0]** (2026-07-23) — 兼容 Node.js 22+。
 - **[1.0.0]** (2026-02-20) — 首个稳定版。信令服务端、WebRTC
